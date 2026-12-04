@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { Search, X } from "lucide-react";
 import { FEATURED_PRODUCTS } from "@/data/catalog";
 import { useCart } from "@/context/cart-context";
@@ -63,7 +64,11 @@ export function SearchModal() {
                   key={product.id}
                   className="flex items-center justify-between gap-4 py-3 px-2 rounded-lg hover:bg-neutral-50"
                 >
-                  <div className="flex items-center gap-3.5">
+                  <Link
+                    href={`/products/${product.id}`}
+                    onClick={closeSearch}
+                    className="flex items-center gap-3.5 hover:opacity-85"
+                  >
                     <div className="relative size-12 shrink-0 overflow-hidden rounded-lg border border-neutral-200 bg-white">
                       <Image
                         src={product.image}
@@ -83,7 +88,7 @@ export function SearchModal() {
                         ₹{product.price.toLocaleString("en-IN")} · {product.packSize}
                       </p>
                     </div>
-                  </div>
+                  </Link>
                   <button
                     type="button"
                     onClick={() => {

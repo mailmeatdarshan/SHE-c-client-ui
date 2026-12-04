@@ -1,0 +1,754 @@
+"use client";
+
+import { useMemo, useState, type FormEvent } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import {
+  ArrowRight,
+  ChevronDown,
+  Cog,
+  Factory,
+  Home,
+  MessageSquare,
+  Minus,
+  Paintbrush,
+  PenLine,
+  Play,
+  Plus,
+  Search,
+  Share2,
+  Star,
+  Sun,
+  ThumbsDown,
+  ThumbsUp,
+} from "lucide-react";
+import { FEATURED_PRODUCTS } from "@/data/catalog";
+import {
+  getFeatureSplits,
+  PRESS_QUOTES,
+  PRODUCT_FAQS,
+  PRODUCT_INGREDIENTS,
+  PRODUCT_REVIEW_ENTRIES,
+  PROJECT_GALLERY_ITEMS,
+  REVIEW_FILTER_TAGS,
+  WHERE_TO_USE_ITEMS,
+} from "@/data/product-details";
+import { useCart } from "@/context/cart-context";
+import type { ProductItem } from "@/types/store";
+
+function UsageIcon({
+  name,
+}: {
+  name: (typeof WHERE_TO_USE_ITEMS)[number]["icon"];
+}) {
+  switch (name) {
+    case "factory":
+      return <Factory className="size-7 stroke-[1.5]" />;
+    case "sun":
+      return <Sun className="size-7 stroke-[1.5]" />;
+    case "home":
+      return <Home className="size-7 stroke-[1.5]" />;
+    case "cog":
+      return <Cog className="size-7 stroke-[1.5]" />;
+    case "brush":
+      return <Paintbrush className="size-7 stroke-[1.5]" />;
+  }
+}
+
+interface ProductDetailsSectionsProps {
+  product: ProductItem;
+}
+
+export function ProductDetailsSections({
+  product,
+}: ProductDetailsSectionsProps) {
+  const { addToCart, lastAddedId } = useCart();
+
+  const [openIngredientId, setOpenIngredientId] = useState(
+    PRODUCT_INGREDIENTS[0].id
+  );
+  const [openFaqId, setOpenFaqId] = useState(PRODUCT_FAQS[0].id);
+
+  const [reviewsTab, setReviewsTab] = useState<"reviews" | "questions">(
+    "reviews"
+  );
+  const [reviewSearch, setReviewSearch] = useState("");
+  const [activeTag, setActiveTag] = useState<string | null>(null);
+  const [helpfulVotes, setHelpfulVotes] = useState<Record<string, number>>({});
+  const [reviewFormOpen, setReviewFormOpen] = useState(false);
+  const [reviewSubmitted, setReviewSubmitted] = useState(false);
+
+  const featureSplits = useMemo(() => getFeatureSplits(product), [product]);
+  const moreProducts = useMemo(
+    () => FEATURED_PRODUCTS.filter((item) => item.id !== product.id).slice(0, 3),
+    [product.id]
+  );
+
+  const filteredReviews = useMemo(() => {
+    const q = reviewSearch.trim().toLowerCase();
+    return PRODUCT_REVIEW_ENTRIES.filter((entry) => {
+      const matchesTag = !activeTag || entry.tags.includes(activeTag);
+      const matchesQuery =
+        !q ||
+        entry.title.toLowerCase().includes(q) ||
+        entry.body.toLowerCase().includes(q) ||
+        entry.author.toLowerCase().includes(q);
+      return matchesTag && matchesQuery;
+    });
+  }, [reviewSearch, activeTag]);
+
+  const handleReviewSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setReviewSubmitted(true);
+    setReviewFormOpen(false);
+  };
+
+  return (
+    <div>
+      {/* Where To Use */}
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        <h2 className="text-center text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl">
+          Where To Use
+        </h2>
+        <div className="mt-10 grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-5">
+          {WHERE_TO_USE_ITEMS.map((item) => (
+            <div
+              key={item.id}
+              className="flex flex-col items-center text-center"
+            >
+              <div className="mb-3 text-neutral-800">
+                <UsageIcon name={item.icon} />
+              </div>
+              <h3 className="text-sm font-bold text-neutral-900">
+                {item.title}
+              </h3>
+              <p className="mt-1 max-w-[165px] text-xs leading-relaxed text-neutral-500">
+                {item.description}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 3 Alternating Feature Splits */}
+      <section className="w-full overflow-hidden">
+        {featureSplits.map((split, index) => {
+          const isReversed = index % 2 === 1;
+          return (
+            <div
+              key={split.title}
+              className="grid grid-cols-1 items-center md:grid-cols-2"
+            >
+              <div
+                className={`relative h-72 w-full sm:h-96 md:h-[420px] ${
+                  isReversed ? "md:order-2" : ""
+                }`}
+              >
+                <Image
+                  src={split.image}
+                  alt={split.imageAlt}
+                  fill
+                  className="object-cover"
+                />
+              </div>
+              <div
+                className={`px-6 py-12 sm:px-12 lg:px-20 ${
+                  isReversed ? "md:order-1" : ""
+                }`}
+              >
+                <h2 className="text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl">
+                  {split.title}
+                </h2>
+                <p className="mt-3 max-w-md text-sm leading-relaxed text-neutral-600">
+                  {split.description}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      {/* What's Inside Accordion */}
+      <section
+        id="whats-inside"
+        className="mx-auto max-w-2xl px-4 py-16 sm:px-6"
+      >
+        <div className="text-center">
+          <h2 className="text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl">
+            What&apos;s inside?
+          </h2>
+          <p className="mt-2 text-xs text-neutral-500 sm:text-sm">
+            Every resin, pigment, and stabilizer pulls its weight.
+          </p>
+        </div>
+
+        <div className="mt-8 divide-y divide-neutral-200 border-b border-neutral-200">
+          {PRODUCT_INGREDIENTS.map((item) => {
+            const isOpen = openIngredientId === item.id;
+            return (
+              <div key={item.id} className="py-4">
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenIngredientId(isOpen ? "" : item.id)}
+                  className="flex w-full items-center justify-between gap-4 text-left"
+                >
+                  <span className="text-sm font-semibold text-neutral-900 sm:text-base">
+                    {item.name}
+                  </span>
+                  <span className="text-neutral-700">
+                    {isOpen ? (
+                      <Minus className="size-4" />
+                    ) : (
+                      <Plus className="size-4" />
+                    )}
+                  </span>
+                </button>
+                {isOpen && (
+                  <p className="mt-2.5 pr-8 text-xs leading-relaxed text-neutral-600 sm:text-sm">
+                    {item.description}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Industry / Press Reviews */}
+      <section className="w-full bg-[#EEF6FB] px-4 py-16 sm:px-6">
+        <div className="mx-auto max-w-6xl text-center">
+          <div className="relative inline-block">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -left-8 -top-6 select-none text-7xl font-black leading-none text-[#D3E7F5]"
+            >
+              &ldquo;
+            </span>
+            <h2 className="relative text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl">
+              Industry reviews
+            </h2>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-3">
+            {PRESS_QUOTES.map((entry) => (
+              <blockquote key={entry.source} className="px-4">
+                <p className="text-sm italic leading-relaxed text-neutral-700">
+                  {entry.quote}
+                </p>
+                <footer className="mt-3 text-xs font-semibold italic text-neutral-800">
+                  {entry.source}
+                </footer>
+              </blockquote>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Real Projects, Real Results */}
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <h2 className="text-center text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl">
+          Real Projects, Real Results
+        </h2>
+
+        <div className="mt-8 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
+          {PROJECT_GALLERY_ITEMS.map((item) => (
+            <div
+              key={item.id}
+              className="group relative aspect-[3/4] overflow-hidden rounded-xl bg-neutral-100"
+            >
+              <Image
+                src={item.image}
+                alt={item.alt}
+                fill
+                className="object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 flex items-center justify-center bg-black/15 transition-colors group-hover:bg-black/25">
+                <span className="flex size-9 items-center justify-center rounded-full bg-black/55 text-white">
+                  <Play className="size-4 fill-white" />
+                </span>
+              </div>
+              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 py-2 text-[11px] font-semibold text-white">
+                {item.label}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* More Products */}
+      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        <h2 className="text-center text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl">
+          More Products
+        </h2>
+
+        <div className="mt-8 grid grid-cols-1 gap-7 md:grid-cols-3">
+          {moreProducts.map((item) => (
+            <article key={item.id} className="flex flex-col">
+              <Link
+                href={`/products/${item.id}`}
+                className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#FAF8F4] p-6 transition-transform duration-200 hover:-translate-y-0.5"
+              >
+                <Image
+                  src={item.image}
+                  alt={item.imageAlt}
+                  fill
+                  className="object-contain p-6"
+                />
+              </Link>
+
+              <h3 className="mt-4 text-base font-extrabold text-neutral-900">
+                <Link
+                  href={`/products/${item.id}`}
+                  className="hover:text-[#159D63]"
+                >
+                  {item.name}
+                </Link>
+              </h3>
+
+              <div className="mt-1 flex items-center gap-1.5">
+                <div className="flex items-center gap-0.5">
+                  {Array.from({ length: item.rating }).map((_, idx) => (
+                    <Star
+                      key={idx}
+                      className="size-3.5 fill-[#F5C542] text-[#F5C542]"
+                    />
+                  ))}
+                </div>
+                <span className="text-[11px] text-neutral-500">
+                  {item.reviewCount}
+                </span>
+              </div>
+
+              <p className="mt-1.5 text-xs text-neutral-500">
+                {item.category} · {item.packSize}
+              </p>
+
+              <div className="mt-3 flex items-center gap-3">
+                <p className="text-xs font-bold text-neutral-900">
+                  {item.originalPrice && (
+                    <span className="mr-1 text-neutral-400 line-through">
+                      ₹{item.originalPrice.toLocaleString("en-IN")}
+                    </span>
+                  )}
+                  From ₹{item.price.toLocaleString("en-IN")}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => addToCart(item, 1)}
+                  className="rounded-full border border-neutral-900 px-3.5 py-1 text-[11px] font-bold text-neutral-900 transition-colors hover:bg-neutral-900 hover:text-white"
+                >
+                  {lastAddedId === item.id ? "Added ✓" : "Quick Buy"}
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* FAQ Accordion */}
+      <section id="faq" className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
+        <h2 className="text-center text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl">
+          FAQ
+        </h2>
+
+        <div className="mt-8 divide-y divide-neutral-200 border-b border-neutral-200">
+          {PRODUCT_FAQS.map((faq) => {
+            const isOpen = openFaqId === faq.id;
+            return (
+              <div key={faq.id} className="py-4">
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenFaqId(isOpen ? "" : faq.id)}
+                  className="flex w-full items-center justify-between gap-4 text-left"
+                >
+                  <span className="text-sm font-semibold text-neutral-900 sm:text-base">
+                    {faq.question}
+                  </span>
+                  <span className="text-neutral-700">
+                    {isOpen ? (
+                      <Minus className="size-4" />
+                    ) : (
+                      <Plus className="size-4" />
+                    )}
+                  </span>
+                </button>
+                {isOpen && (
+                  <p className="mt-2.5 pr-8 text-xs leading-relaxed text-neutral-600 sm:text-sm">
+                    {faq.answer}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-14 text-center">
+          <h3 className="text-2xl font-extrabold tracking-tight text-neutral-900">
+            Application &amp; Mixing Guides
+          </h3>
+          <Link
+            href="/#learn"
+            className="mt-2 inline-flex items-center gap-1.5 border-b border-neutral-800 pb-0.5 text-xs font-semibold text-neutral-800 hover:opacity-75"
+          >
+            <span>See all</span>
+            <ArrowRight className="size-3.5" />
+          </Link>
+        </div>
+      </section>
+
+      {/* Customers Love Shri Hari Reviews Hub */}
+      <section
+        id="product-reviews"
+        className="w-full bg-[#FDF7EE] px-4 py-16 sm:px-6"
+      >
+        <div className="mx-auto max-w-4xl">
+          <div className="text-center">
+            <div className="relative inline-block">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -left-8 -top-6 select-none text-7xl font-black leading-none text-[#F4E4CD]"
+              >
+                &ldquo;
+              </span>
+              <h2 className="relative text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl">
+                Customers love Shri Hari
+              </h2>
+            </div>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 items-center gap-8 md:grid-cols-12">
+            <div className="md:col-span-4">
+              <div className="flex items-center gap-2.5">
+                <span className="text-3xl font-extrabold text-neutral-900">
+                  4.8
+                </span>
+                <div className="flex items-center gap-0.5">
+                  {Array.from({ length: 5 }).map((_, idx) => (
+                    <Star
+                      key={idx}
+                      className="size-4 fill-[#F5C542] text-[#F5C542]"
+                    />
+                  ))}
+                </div>
+              </div>
+              <p className="mt-1 text-xs text-neutral-600">
+                Based on {product.reviewCount}
+              </p>
+            </div>
+
+            <div className="space-y-1.5 md:col-span-4">
+              {[
+                { stars: 5, pct: "86%", count: "5316" },
+                { stars: 4, pct: "9%", count: "480" },
+                { stars: 3, pct: "3%", count: "191" },
+                { stars: 2, pct: "1%", count: "71" },
+                { stars: 1, pct: "2%", count: "132" },
+              ].map((row) => (
+                <div
+                  key={row.stars}
+                  className="flex items-center gap-2 text-[11px] text-neutral-500"
+                >
+                  <span className="w-6 text-right font-medium">
+                    {row.stars}★
+                  </span>
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-neutral-200/80">
+                    <div
+                      className="h-full rounded-full bg-[#F5C542]"
+                      style={{ width: row.pct }}
+                    />
+                  </div>
+                  <span className="w-10 text-right">({row.count})</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-4 gap-1.5 md:col-span-4">
+              {PROJECT_GALLERY_ITEMS.concat(PROJECT_GALLERY_ITEMS.slice(0, 2)).map(
+                (item, idx) => (
+                  <div
+                    key={`${item.id}-${idx}`}
+                    className="relative aspect-square overflow-hidden rounded-xs bg-neutral-200"
+                  >
+                    <Image
+                      src={item.image}
+                      alt={item.alt}
+                      fill
+                      className="object-cover"
+                    />
+                  </div>
+                )
+              )}
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-wrap justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setReviewsTab("questions");
+                setReviewFormOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded border border-neutral-300 bg-white px-4 py-2 text-xs font-semibold text-neutral-800 shadow-2xs hover:bg-neutral-50"
+            >
+              <MessageSquare className="size-3.5" />
+              <span>Ask a Question</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setReviewsTab("reviews");
+                setReviewFormOpen((prev) => !prev);
+              }}
+              className="inline-flex items-center gap-1.5 rounded border border-neutral-300 bg-white px-4 py-2 text-xs font-semibold text-neutral-800 shadow-2xs hover:bg-neutral-50"
+            >
+              <PenLine className="size-3.5" />
+              <span>Write a Review</span>
+            </button>
+          </div>
+
+          {reviewFormOpen && (
+            <form
+              onSubmit={handleReviewSubmit}
+              className="mt-4 rounded-xl border border-neutral-200 bg-white p-5 shadow-xs"
+            >
+              <p className="text-sm font-bold text-neutral-900">
+                {reviewsTab === "questions"
+                  ? "Ask our formulation team"
+                  : `Write a review for ${product.name}`}
+              </p>
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <input
+                  type="text"
+                  required
+                  placeholder="Your name or business"
+                  className="rounded-lg border border-neutral-200 px-3 py-2 text-xs outline-none focus:border-neutral-900"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder={
+                    reviewsTab === "questions"
+                      ? "Your technical question"
+                      : "Review headline"
+                  }
+                  className="rounded-lg border border-neutral-200 px-3 py-2 text-xs outline-none focus:border-neutral-900"
+                />
+              </div>
+              <textarea
+                rows={3}
+                required
+                placeholder="Share surface type, shade, or coverage feedback..."
+                className="mt-3 w-full rounded-lg border border-neutral-200 px-3 py-2 text-xs outline-none focus:border-neutral-900"
+              />
+              <div className="mt-3 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setReviewFormOpen(false)}
+                  className="rounded-full px-4 py-1.5 text-xs font-semibold text-neutral-600 hover:bg-neutral-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-full bg-[#18B872] px-5 py-1.5 text-xs font-bold text-white hover:bg-[#149F62]"
+                >
+                  Submit
+                </button>
+              </div>
+            </form>
+          )}
+
+          {reviewSubmitted && (
+            <p className="mt-3 text-right text-xs font-semibold text-[#159D63]">
+              Thank you! Your submission has been received for moderation.
+            </p>
+          )}
+
+          {/* Reviews / Questions Tabs */}
+          <div className="mt-6 flex items-center gap-6 border-b border-neutral-200 text-xs font-bold">
+            <button
+              type="button"
+              onClick={() => setReviewsTab("reviews")}
+              className={`pb-2.5 transition-colors ${
+                reviewsTab === "reviews"
+                  ? "border-b-2 border-neutral-900 text-neutral-900"
+                  : "text-neutral-500 hover:text-neutral-800"
+              }`}
+            >
+              Reviews{" "}
+              <span className="ml-1 font-normal text-neutral-500">
+                {product.reviewCountNum}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setReviewsTab("questions")}
+              className={`pb-2.5 transition-colors ${
+                reviewsTab === "questions"
+                  ? "border-b-2 border-neutral-900 text-neutral-900"
+                  : "text-neutral-500 hover:text-neutral-800"
+              }`}
+            >
+              Questions{" "}
+              <span className="ml-1 font-normal text-neutral-500">100</span>
+            </button>
+          </div>
+
+          {/* Search & Keyword Pills */}
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative w-full max-w-xs">
+              <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-neutral-400" />
+              <input
+                type="search"
+                value={reviewSearch}
+                onChange={(e) => setReviewSearch(e.target.value)}
+                placeholder="Search Reviews"
+                className="w-full rounded border border-neutral-200 bg-white py-2 pl-8 pr-3 text-xs outline-none focus:border-neutral-400"
+              />
+            </div>
+
+            <div className="relative inline-flex items-center self-start rounded border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-700">
+              <span>Highest Rating</span>
+              <ChevronDown className="ml-2 size-3.5 text-neutral-400" />
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            {REVIEW_FILTER_TAGS.map((tag) => {
+              const selected = activeTag === tag;
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => setActiveTag(selected ? null : tag)}
+                  className={`rounded px-3 py-1 text-[11px] font-medium transition-colors ${
+                    selected
+                      ? "bg-[#222325] text-white"
+                      : "bg-neutral-200/70 text-neutral-700 hover:bg-neutral-200"
+                  }`}
+                >
+                  {tag}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Verified Buyer Reviews */}
+          <div className="mt-6 divide-y divide-neutral-200/80">
+            {reviewsTab === "questions" ? (
+              <div className="py-8 text-center text-xs text-neutral-600">
+                Browse our technical{" "}
+                <Link href="#faq" className="font-bold underline">
+                  FAQ above
+                </Link>{" "}
+                or click &ldquo;Ask a Question&rdquo; for shade and surface-prep
+                guidance from our lab team.
+              </div>
+            ) : filteredReviews.length === 0 ? (
+              <p className="py-8 text-center text-xs text-neutral-600">
+                No matching reviews found.
+              </p>
+            ) : (
+              filteredReviews.map((entry) => {
+                const votes = helpfulVotes[entry.id] ?? 0;
+                return (
+                  <article key={entry.id} className="py-6">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-center gap-3">
+                        <span className="flex size-10 items-center justify-center rounded-full bg-[#222325] text-xs font-bold text-white">
+                          {entry.initials}
+                        </span>
+                        <div>
+                          <p className="text-xs font-bold text-neutral-900">
+                            {entry.author}{" "}
+                            <span className="ml-1 font-semibold text-[#159D63]">
+                              Verified Buyer
+                            </span>
+                          </p>
+                          <p className="text-[11px] text-neutral-500">
+                            {entry.location}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-[11px] text-neutral-400">
+                        {entry.date}
+                      </span>
+                    </div>
+
+                    <div className="mt-3 flex items-center gap-0.5">
+                      {Array.from({ length: entry.rating }).map((_, idx) => (
+                        <Star
+                          key={idx}
+                          className="size-3.5 fill-[#F5C542] text-[#F5C542]"
+                        />
+                      ))}
+                    </div>
+
+                    <h4 className="mt-2 text-sm font-bold text-neutral-900">
+                      {entry.title}
+                    </h4>
+                    <p className="mt-1.5 text-xs leading-relaxed text-neutral-700">
+                      {entry.body}
+                    </p>
+                    <p className="mt-2 text-[11px] text-neutral-500">
+                      {product.name} · {entry.variantLabel}
+                    </p>
+
+                    <div className="mt-3 flex items-center justify-between text-[11px] text-neutral-500">
+                      <span className="inline-flex items-center gap-1">
+                        <Share2 className="size-3" />
+                        Share
+                      </span>
+
+                      <div className="flex items-center gap-2.5">
+                        <span>Was this helpful?</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setHelpfulVotes((prev) => ({
+                              ...prev,
+                              [entry.id]: (prev[entry.id] ?? 0) + 1,
+                            }))
+                          }
+                          className="inline-flex items-center gap-1 hover:text-neutral-900"
+                        >
+                          <ThumbsUp className="size-3" />
+                          <span>{votes}</span>
+                        </button>
+                        <span className="inline-flex items-center gap-1">
+                          <ThumbsDown className="size-3" />
+                          <span>0</span>
+                        </span>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })
+            )}
+          </div>
+
+          {/* Pagination */}
+          <div className="mt-6 flex items-center justify-center gap-3 text-xs text-neutral-500">
+            <span>&lsaquo;</span>
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
+              <span
+                key={num}
+                className={
+                  num === 1
+                    ? "border-b border-neutral-900 font-bold text-neutral-900"
+                    : "cursor-pointer hover:text-neutral-900"
+                }
+              >
+                {num}
+              </span>
+            ))}
+            <span>&rsaquo;</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

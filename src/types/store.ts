@@ -68,3 +68,50 @@ export interface CartItem {
   product: ProductItem;
   quantity: number;
 }
+
+export interface ProductShade {
+  id: string;
+  name: string;
+  swatchHex: string;
+}
+
+export interface ProductPackOption {
+  id: string;
+  label: string;
+  sublabel?: string;
+  multiplier: number;
+  discountPercent: number;
+}
+
+export interface ProductIngredient {
+  id: string;
+  name: string;
+  description: string;
+}
+
+export interface ProductFeatureSplit {
+  title: string;
+  description: string;
+  image: string;
+  imageAlt: string;
+}
+
+export interface ProductFaqItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+export interface ProductReviewEntry {
+  id: string;
+  author: string;
+  initials: string;
+  location: string;
+  date: string;
+  rating: number;
+  title: string;
+  body: string;
+  variantLabel: string;
+  tags: string[];
+}
+
