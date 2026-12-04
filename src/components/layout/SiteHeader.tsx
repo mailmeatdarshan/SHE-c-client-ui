@@ -70,7 +70,7 @@ export function SiteHeader() {
             </Link>
 
             <Link
-              href="/#newsletter"
+              href="/account/login"
               className="flex flex-col items-center gap-1 text-white/90 transition-colors hover:text-white"
             >
               <User className="size-4" />
@@ -158,6 +158,13 @@ export function SiteHeader() {
                 {item.label}
               </Link>
             ))}
+            <Link
+              href="/account/login"
+              onClick={() => setMobileMenuOpen(false)}
+              className="text-sm font-semibold text-neutral-800"
+            >
+              Account / Sign In
+            </Link>
           </nav>
         )}
       </div>
