@@ -19,7 +19,7 @@ export function BundleBanner() {
           </h2>
           <div className="mt-6">
             <Link
-              href="#featured-products"
+              href="/shop"
               className="inline-flex items-center gap-3 rounded-full bg-[#222325] px-6 py-3 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-black"
             >
               <span>DISCOVER BUNDLES</span>

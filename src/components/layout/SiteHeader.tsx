@@ -14,10 +14,10 @@ import { useState } from "react";
 import { useCart } from "@/context/cart-context";
 
 const SUB_NAV_ITEMS = [
-  { label: "Shop All", href: "#featured-products" },
-  { label: "Learn About Coatings", href: "#learn" },
-  { label: "Shade & Project Stories", href: "#stories" },
-  { label: "Wholesale", href: "#bundles" },
+  { label: "Shop All", href: "/shop" },
+  { label: "Learn About Coatings", href: "/#learn" },
+  { label: "Shade & Project Stories", href: "/#stories" },
+  { label: "Wholesale", href: "/#bundles" },
 ];
 
 export function SiteHeader() {
@@ -54,7 +54,7 @@ export function SiteHeader() {
             </button>
 
             <Link
-              href="#stories"
+              href="/#stories"
               className="flex flex-col items-center gap-1 text-white/90 transition-colors hover:text-white"
             >
               <Info className="size-4" />
@@ -62,7 +62,7 @@ export function SiteHeader() {
             </Link>
 
             <Link
-              href="#learn"
+              href="/#learn"
               className="flex flex-col items-center gap-1 text-white/90 transition-colors hover:text-white"
             >
               <Lightbulb className="size-4" />
@@ -70,7 +70,7 @@ export function SiteHeader() {
             </Link>
 
             <Link
-              href="#newsletter"
+              href="/#newsletter"
               className="flex flex-col items-center gap-1 text-white/90 transition-colors hover:text-white"
             >
               <User className="size-4" />

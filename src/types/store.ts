@@ -16,8 +16,12 @@ export interface ProductItem {
   categorySlug: string;
   packSize: string;
   price: number;
+  originalPrice?: number;
+  discountBadge?: string;
+  isBestSeller?: boolean;
   rating: number;
   reviewCount: string;
+  reviewCountNum: number;
   image: string;
   imageAlt: string;
   badgeColor?: string;
