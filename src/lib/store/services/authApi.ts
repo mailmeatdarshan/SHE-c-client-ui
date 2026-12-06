@@ -1,5 +1,5 @@
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
-import { BACKEND_API_URL } from "@/lib/catalog-api";
+import { createApi } from "@reduxjs/toolkit/query/react";
+import { createBaseQueryWithReauth } from "@/lib/store/baseQueryWithReauth";
 
 export interface LoginCredentials {
   email: string;
@@ -21,10 +21,7 @@ export interface AuthUser {
 export const authApi = createApi({
   reducerPath: "authApi",
   tagTypes: ["Session"],
-  baseQuery: fetchBaseQuery({
-    baseUrl: `${BACKEND_API_URL}/api/auth`,
-    credentials: "include",
-  }),
+  baseQuery: createBaseQueryWithReauth("/api/auth"),
   endpoints: (builder) => ({
     login: builder.mutation<LoginResponse, LoginCredentials>({
       query: (credentials) => ({
@@ -37,6 +34,12 @@ export const authApi = createApi({
     getSelf: builder.query<AuthUser, void>({
       query: () => "/auth/self",
       providesTags: ["Session"],
+    }),
+    refresh: builder.mutation<{ id: number | string }, void>({
+      query: () => ({
+        url: "/auth/refresh",
+        method: "POST",
+      }),
     }),
     logout: builder.mutation<{ message: string }, void>({
       query: () => ({
@@ -54,4 +57,9 @@ export const authApi = createApi({
   }),
 });
 
-export const { useLoginMutation, useGetSelfQuery, useLogoutMutation } = authApi;
+export const {
+  useLoginMutation,
+  useGetSelfQuery,
+  useRefreshMutation,
+  useLogoutMutation,
+} = authApi;
