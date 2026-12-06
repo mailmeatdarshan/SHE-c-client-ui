@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Check } from "lucide-react";
+import { AlertCircle, Check, Loader2 } from "lucide-react";
 import {
   AUTH_INPUT_CLASS,
   AUTH_SUBMIT_BUTTON_CLASS,
@@ -26,17 +26,20 @@ function extractAuthErrorMessage(err: unknown): string {
 
 export function LoginForm() {
   const router = useRouter();
-  const [login] = useLoginMutation();
+  const [login, { isLoading }] = useLoginMutation();
 
   const [mode, setMode] = useState<"login" | "forgot">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const isSubmitting = isLoading || isRedirecting;
+
   const handleLoginSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!email.trim() || !password.trim()) return;
+    if (isSubmitting || !email.trim() || !password.trim()) return;
 
     setErrorMessage(null);
     setStatusMessage(null);
@@ -47,10 +50,12 @@ export function LoginForm() {
         password,
       }).unwrap();
 
+      setIsRedirecting(true);
       setStatusMessage("Signed in successfully. Redirecting...");
       router.push("/");
       router.refresh();
     } catch (err) {
+      setIsRedirecting(false);
       setErrorMessage(extractAuthErrorMessage(err));
     }
   };
@@ -115,27 +120,41 @@ export function LoginForm() {
         <input
           type="email"
           required
+          disabled={isSubmitting}
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="Email"
           aria-label="Email"
-          className={AUTH_INPUT_CLASS}
+          className={`${AUTH_INPUT_CLASS} disabled:cursor-not-allowed disabled:opacity-60`}
         />
 
         <input
           type="password"
           required
+          disabled={isSubmitting}
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Password"
           aria-label="Password"
-          className={AUTH_INPUT_CLASS}
+          className={`${AUTH_INPUT_CLASS} disabled:cursor-not-allowed disabled:opacity-60`}
         />
 
-        <button type="submit" className={AUTH_SUBMIT_BUTTON_CLASS}>
-          SIGN IN
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          aria-busy={isSubmitting}
+          className={`${AUTH_SUBMIT_BUTTON_CLASS} inline-flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-75`}
+        >
+          {isSubmitting ? (
+            <>
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              <span>{isRedirecting ? "REDIRECTING..." : "SIGNING IN..."}</span>
+            </>
+          ) : (
+            <span>SIGN IN</span>
+          )}
         </button>
       </form>
 
