@@ -9,22 +9,10 @@ import {
   AUTH_SUBMIT_BUTTON_CLASS,
   AuthLayoutShell,
 } from "@/components/auth/AuthLayoutShell";
+import { extractAuthErrorMessage } from "@/lib/auth-errors";
 import { selectCurrentUser } from "@/lib/store/features/auth/authSlice";
 import { useAppSelector } from "@/lib/store/hooks";
 import { useLoginMutation } from "@/lib/store/services/authApi";
-
-function extractAuthErrorMessage(err: unknown): string {
-  const apiErr = err as {
-    data?: { errors?: Array<{ msg?: string }>; message?: string };
-    error?: string;
-  };
-  return (
-    apiErr?.data?.errors?.[0]?.msg ||
-    apiErr?.data?.message ||
-    apiErr?.error ||
-    "Invalid email or password. Please try again."
-  );
-}
 
 export function LoginForm() {
   const router = useRouter();
@@ -65,7 +53,9 @@ export function LoginForm() {
       router.refresh();
     } catch (err) {
       setIsRedirecting(false);
-      setErrorMessage(extractAuthErrorMessage(err));
+      setErrorMessage(
+        extractAuthErrorMessage(err, "Invalid email or password. Please try again.")
+      );
     }
   };
 

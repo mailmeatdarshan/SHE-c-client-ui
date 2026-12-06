@@ -1,27 +1,79 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AlertCircle, Check, Loader2 } from "lucide-react";
 import {
   AUTH_INPUT_CLASS,
   AUTH_SUBMIT_BUTTON_CLASS,
   AuthLayoutShell,
 } from "@/components/auth/AuthLayoutShell";
+import { extractAuthErrorMessage } from "@/lib/auth-errors";
+import { selectCurrentUser } from "@/lib/store/features/auth/authSlice";
+import { useAppSelector } from "@/lib/store/hooks";
+import { useRegisterMutation } from "@/lib/store/services/authApi";
 
 export function SignupForm() {
+  const router = useRouter();
+  const [registerUser, { isLoading }] = useRegisterMutation();
+  const currentUser = useAppSelector(selectCurrentUser);
+
   const [firstname, setFirstname] = useState("");
   const [lastname, setLastname] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [createdAccount, setCreatedAccount] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const isSubmitting = isLoading || isRedirecting;
+
+  useEffect(() => {
+    if (currentUser && !isRedirecting) {
+      router.replace("/account");
+    }
+  }, [currentUser, isRedirecting, router]);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!firstname.trim() || !lastname.trim() || !email.trim() || !password.trim()) {
+    if (isSubmitting) return;
+
+    const trimmedFirst = firstname.trim();
+    const trimmedLast = lastname.trim();
+    const trimmedEmail = email.trim();
+
+    if (!trimmedFirst || !trimmedLast || !trimmedEmail || !password) {
+      setErrorMessage("Please fill out all required fields.");
       return;
     }
-    setCreatedAccount(true);
+
+    if (password.length < 8) {
+      setErrorMessage("Password must be at least 8 characters long.");
+      return;
+    }
+
+    setErrorMessage(null);
+    setStatusMessage(null);
+
+    try {
+      await registerUser({
+        firstname: trimmedFirst,
+        lastname: trimmedLast,
+        email: trimmedEmail,
+        password,
+      }).unwrap();
+
+      setIsRedirecting(true);
+      setStatusMessage("Account created! Signing you in...");
+      router.push("/");
+      router.refresh();
+    } catch (err) {
+      setIsRedirecting(false);
+      setErrorMessage(
+        extractAuthErrorMessage(err, "Unable to create account. Please try again.")
+      );
+    }
   };
 
   return (
@@ -30,59 +82,85 @@ export function SignupForm() {
         <input
           type="text"
           required
+          disabled={isSubmitting}
           autoComplete="given-name"
           value={firstname}
           onChange={(e) => setFirstname(e.target.value)}
           placeholder="First Name"
           aria-label="First Name"
-          className={AUTH_INPUT_CLASS}
+          className={`${AUTH_INPUT_CLASS} disabled:cursor-not-allowed disabled:opacity-60`}
         />
 
         <input
           type="text"
           required
+          disabled={isSubmitting}
           autoComplete="family-name"
           value={lastname}
           onChange={(e) => setLastname(e.target.value)}
           placeholder="Last Name"
           aria-label="Last Name"
-          className={AUTH_INPUT_CLASS}
+          className={`${AUTH_INPUT_CLASS} disabled:cursor-not-allowed disabled:opacity-60`}
         />
 
         <input
           type="email"
           required
+          disabled={isSubmitting}
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="Email"
           aria-label="Email"
-          className={AUTH_INPUT_CLASS}
+          className={`${AUTH_INPUT_CLASS} disabled:cursor-not-allowed disabled:opacity-60`}
         />
 
         <input
           type="password"
           required
-          minLength={6}
+          disabled={isSubmitting}
+          minLength={8}
           autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="Password"
+          placeholder="Password (min. 8 characters)"
           aria-label="Password"
-          className={AUTH_INPUT_CLASS}
+          className={`${AUTH_INPUT_CLASS} disabled:cursor-not-allowed disabled:opacity-60`}
         />
 
-        <button type="submit" className={AUTH_SUBMIT_BUTTON_CLASS}>
-          CREATE
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          aria-busy={isSubmitting}
+          className={`${AUTH_SUBMIT_BUTTON_CLASS} inline-flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-75`}
+        >
+          {isSubmitting ? (
+            <>
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              <span>
+                {isRedirecting ? "REDIRECTING..." : "CREATING ACCOUNT..."}
+              </span>
+            </>
+          ) : (
+            <span>CREATE</span>
+          )}
         </button>
       </form>
 
-      {createdAccount && (
+      {errorMessage && (
+        <p
+          role="alert"
+          className="mt-4 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-red-600"
+        >
+          <AlertCircle className="size-3.5 shrink-0" />
+          <span>{errorMessage}</span>
+        </p>
+      )}
+
+      {statusMessage && (
         <p className="mt-4 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[#159D63]">
           <Check className="size-3.5 shrink-0" />
-          <span>
-            Account ready for {firstname.trim()} {lastname.trim()} ({email.trim()}).
-          </span>
+          <span>{statusMessage}</span>
         </p>
       )}
 

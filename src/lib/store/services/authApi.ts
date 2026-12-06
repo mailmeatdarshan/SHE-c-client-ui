@@ -6,9 +6,18 @@ export interface LoginCredentials {
   password: string;
 }
 
-export interface LoginResponse {
+export interface RegisterPayload {
+  firstname: string;
+  lastname: string;
+  email: string;
+  password: string;
+}
+
+export interface AuthResponse {
   id: number | string;
 }
+
+export type LoginResponse = AuthResponse;
 
 export interface AuthUser {
   id: number | string;
@@ -28,6 +37,14 @@ export const authApi = createApi({
         url: "/auth/login",
         method: "POST",
         body: credentials,
+      }),
+      invalidatesTags: ["Session"],
+    }),
+    register: builder.mutation<AuthResponse, RegisterPayload>({
+      query: (payload) => ({
+        url: "/auth/register",
+        method: "POST",
+        body: payload,
       }),
       invalidatesTags: ["Session"],
     }),
@@ -59,6 +76,7 @@ export const authApi = createApi({
 
 export const {
   useLoginMutation,
+  useRegisterMutation,
   useGetSelfQuery,
   useRefreshMutation,
   useLogoutMutation,
