@@ -2,25 +2,57 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AlertCircle, Check } from "lucide-react";
 import {
   AUTH_INPUT_CLASS,
   AUTH_SUBMIT_BUTTON_CLASS,
   AuthLayoutShell,
 } from "@/components/auth/AuthLayoutShell";
+import { useLoginMutation } from "@/lib/store/services/authApi";
+
+function extractAuthErrorMessage(err: unknown): string {
+  const apiErr = err as {
+    data?: { errors?: Array<{ msg?: string }>; message?: string };
+    error?: string;
+  };
+  return (
+    apiErr?.data?.errors?.[0]?.msg ||
+    apiErr?.data?.message ||
+    apiErr?.error ||
+    "Invalid email or password. Please try again."
+  );
+}
 
 export function LoginForm() {
+  const router = useRouter();
+  const [login] = useLoginMutation();
+
   const [mode, setMode] = useState<"login" | "forgot">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const handleLoginSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleLoginSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!email.trim() || !password.trim()) return;
-    setStatusMessage(
-      `Welcome back! Sign-in UI verified for ${email.trim()}.`
-    );
+
+    setErrorMessage(null);
+    setStatusMessage(null);
+
+    try {
+      await login({
+        email: email.trim(),
+        password,
+      }).unwrap();
+
+      setStatusMessage("Signed in successfully. Redirecting...");
+      router.push("/");
+      router.refresh();
+    } catch (err) {
+      setErrorMessage(extractAuthErrorMessage(err));
+    }
   };
 
   const handleForgotSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -66,6 +98,7 @@ export function LoginForm() {
             onClick={() => {
               setMode("login");
               setStatusMessage(null);
+              setErrorMessage(null);
             }}
             className="text-xs text-neutral-700 underline underline-offset-4 hover:text-black"
           >
@@ -106,6 +139,16 @@ export function LoginForm() {
         </button>
       </form>
 
+      {errorMessage && (
+        <p
+          role="alert"
+          className="mt-4 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-red-600"
+        >
+          <AlertCircle className="size-3.5 shrink-0" />
+          <span>{errorMessage}</span>
+        </p>
+      )}
+
       {statusMessage && (
         <p className="mt-4 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[#159D63]">
           <Check className="size-3.5 shrink-0" />
@@ -131,6 +174,7 @@ export function LoginForm() {
           onClick={() => {
             setMode("forgot");
             setStatusMessage(null);
+            setErrorMessage(null);
           }}
           className="underline underline-offset-4 transition-colors hover:text-black"
         >
