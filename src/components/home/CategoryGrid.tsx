@@ -1,6 +1,9 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import { CATEGORIES } from "@/data/catalog";
+import { useGetCategoriesQuery } from "@/lib/store/services/catalogApi";
 import type { CategoryItem } from "@/types/store";
 
 interface CategoryGridProps {
@@ -8,14 +11,20 @@ interface CategoryGridProps {
 }
 
 export function CategoryGrid({ categories = CATEGORIES }: CategoryGridProps) {
+  const { data: rtkCategories } = useGetCategoriesQuery();
+  const activeCategories = rtkCategories ?? categories;
+
   return (
-    <section id="categories" className="mx-auto max-w-6xl px-4 pt-16 pb-10 sm:px-6">
+    <section
+      id="categories"
+      className="mx-auto max-w-6xl px-4 pt-16 pb-10 sm:px-6"
+    >
       <h2 className="text-center text-3xl font-extrabold tracking-tight text-neutral-900 sm:text-[34px]">
         Shop by Category
       </h2>
 
       <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
-        {categories.map((category) => (
+        {activeCategories.map((category) => (
           <div
             key={category.id}
             className={`${category.bgClass} flex min-h-[208px] items-center justify-between gap-4 rounded-xl px-7 py-6 transition-transform duration-200 hover:-translate-y-0.5`}

@@ -34,6 +34,7 @@ import {
   WHERE_TO_USE_ITEMS,
 } from "@/data/product-details";
 import { useCart } from "@/context/cart-context";
+import { useGetProductsQuery } from "@/lib/store/services/catalogApi";
 import type { ProductItem } from "@/types/store";
 
 function UsageIcon({
@@ -80,10 +81,13 @@ export function ProductDetailsSections({
   const [reviewFormOpen, setReviewFormOpen] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
 
+  const { data: rtkProductsData } = useGetProductsQuery({ limit: 20 });
+  const activeRelated = rtkProductsData?.items ?? relatedProducts;
+
   const featureSplits = useMemo(() => getFeatureSplits(product), [product]);
   const moreProducts = useMemo(
-    () => relatedProducts.filter((item) => item.id !== product.id).slice(0, 3),
-    [product.id, relatedProducts]
+    () => activeRelated.filter((item) => item.id !== product.id).slice(0, 3),
+    [product.id, activeRelated]
   );
 
   const filteredReviews = useMemo(() => {

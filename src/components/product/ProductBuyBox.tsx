@@ -26,6 +26,7 @@ import {
   PRODUCT_SHADES,
 } from "@/data/product-details";
 import { useCart } from "@/context/cart-context";
+import { useGetProductsQuery } from "@/lib/store/services/catalogApi";
 import type { ProductItem } from "@/types/store";
 
 interface ProductBuyBoxProps {
@@ -91,9 +92,12 @@ export function ProductBuyBox({
   const activeUnitPrice =
     purchaseMode === "subscribe" ? subscribePrice : basePackTotal;
 
+  const { data: rtkProductsData } = useGetProductsQuery({ limit: 20 });
+  const activeRelated = rtkProductsData?.items ?? relatedProducts;
+
   const alsoLikeProducts = useMemo(
-    () => relatedProducts.filter((p) => p.id !== product.id).slice(0, 4),
-    [product.id, relatedProducts]
+    () => activeRelated.filter((p) => p.id !== product.id).slice(0, 4),
+    [product.id, activeRelated]
   );
 
   const isCurrentAdded = lastAddedId === product.id;

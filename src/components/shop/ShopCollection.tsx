@@ -9,6 +9,10 @@ import {
   SHOP_FILTER_TABS,
 } from "@/data/catalog";
 import { useCart } from "@/context/cart-context";
+import {
+  useGetCategoriesQuery,
+  useGetProductsQuery,
+} from "@/lib/store/services/catalogApi";
 import { ProductCard } from "@/components/shared/ProductCard";
 import type { CategoryItem, ProductItem } from "@/types/store";
 
@@ -34,20 +38,26 @@ export function ShopCollection({
 }: ShopCollectionProps) {
   const { addToCart, lastAddedId } = useCart();
 
+  const { data: rtkProductsData } = useGetProductsQuery({ limit: 100 });
+  const { data: rtkCategories } = useGetCategoriesQuery();
+
+  const activeProducts = rtkProductsData?.items ?? initialProducts;
+  const activeCategories = rtkCategories ?? categories;
+
   const filterTabs = useMemo(() => {
     const baseTabs = [
       { id: "all", label: "All" },
       { id: "best-sellers", label: "Best Sellers" },
     ];
     const seenIds = new Set(baseTabs.map((t) => t.id));
-    const categoryTabs = categories
+    const categoryTabs = activeCategories
       .filter((c) => !seenIds.has(c.id))
       .map((c) => ({ id: c.id, label: c.title }));
 
     return categoryTabs.length > 0
       ? [...baseTabs, ...categoryTabs]
       : [...SHOP_FILTER_TABS];
-  }, [categories]);
+  }, [activeCategories]);
 
   const validInitial = filterTabs.some((tab) => tab.id === initialCategory)
     ? initialCategory
@@ -60,7 +70,7 @@ export function ShopCollection({
     filterTabs.find((tab) => tab.id === activeTab)?.label ?? "All";
 
   const displayedProducts = useMemo(() => {
-    const filtered = initialProducts.filter((product) => {
+    const filtered = activeProducts.filter((product) => {
       if (activeTab === "all") return true;
       if (activeTab === "best-sellers") return Boolean(product.isBestSeller);
       return (
@@ -84,7 +94,7 @@ export function ShopCollection({
         break;
     }
     return sorted;
-  }, [activeTab, activeTabLabel, initialProducts, sortBy]);
+  }, [activeProducts, activeTab, activeTabLabel, sortBy]);
 
   return (
     <section className="mx-auto max-w-6xl px-4 pt-8 pb-14 sm:px-6">

@@ -5,29 +5,31 @@ import Image from "next/image";
 import Link from "next/link";
 import { Search, X } from "lucide-react";
 import { FEATURED_PRODUCTS } from "@/data/catalog";
-import { fetchCatalogProducts } from "@/lib/catalog-api";
+import { useGetProductsQuery } from "@/lib/store/services/catalogApi";
 import { useCart } from "@/context/cart-context";
-import type { ProductItem } from "@/types/store";
 
 export function SearchModal() {
   const { isSearchOpen, closeSearch, addToCart, openCart } = useCart();
   const [query, setQuery] = useState("");
-  const [catalogProducts, setCatalogProducts] =
-    useState<ProductItem[]>(FEATURED_PRODUCTS);
+  const [debouncedQuery, setDebouncedQuery] = useState("");
 
   useEffect(() => {
     if (!isSearchOpen) return;
-    let active = true;
     const timer = setTimeout(() => {
-      fetchCatalogProducts({ q: query.trim() || undefined }).then((items) => {
-        if (active) setCatalogProducts(items);
-      });
+      setDebouncedQuery(query.trim());
     }, 220);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
+    return () => clearTimeout(timer);
   }, [isSearchOpen, query]);
+
+  const { data: rtkProductsData } = useGetProductsQuery(
+    {
+      q: debouncedQuery || undefined,
+      limit: 50,
+    },
+    { skip: !isSearchOpen }
+  );
+
+  const catalogProducts = rtkProductsData?.items ?? FEATURED_PRODUCTS;
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();

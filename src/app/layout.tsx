@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Geist_Mono, Outfit } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
-import { CartProvider } from "@/context/cart-context";
+import StoreProvider from "@/app/StoreProvider";
 import { CartDrawer } from "@/components/layout/CartDrawer";
 import { SearchModal } from "@/components/layout/SearchModal";
 
@@ -39,11 +40,13 @@ export default function RootLayout({
       )}
     >
       <body className="min-h-full flex flex-col bg-white text-neutral-950">
-        <CartProvider>
-          {children}
-          <CartDrawer />
-          <SearchModal />
-        </CartProvider>
+        <Suspense fallback={<div className="min-h-screen bg-white" />}>
+          <StoreProvider>
+            {children}
+            <CartDrawer />
+            <SearchModal />
+          </StoreProvider>
+        </Suspense>
       </body>
     </html>
   );

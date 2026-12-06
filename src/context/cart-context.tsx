@@ -1,142 +1,100 @@
 "use client";
 
+import { useCallback, type ReactNode } from "react";
 import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
-import type { CartItem, ProductItem } from "@/types/store";
-
-interface CartContextValue {
-  items: CartItem[];
-  totalItems: number;
-  subtotal: number;
-  discountPercent: number;
-  discountAmount: number;
-  finalTotal: number;
-  isCartOpen: boolean;
-  isSearchOpen: boolean;
-  activeCategoryFilter: string | null;
-  lastAddedId: string | null;
-  openCart: () => void;
-  closeCart: () => void;
-  openSearch: () => void;
-  closeSearch: () => void;
-  setActiveCategoryFilter: (slug: string | null) => void;
-  addToCart: (product: ProductItem, quantity?: number) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
-  removeItem: (productId: string) => void;
-  clearCart: () => void;
-}
-
-const CartContext = createContext<CartContextValue | null>(null);
-
-function computeBulkDiscountPercent(totalUnits: number): number {
-  if (totalUnits >= 10) return 30;
-  if (totalUnits >= 5) return 20;
-  if (totalUnits >= 2) return 15;
-  return 0;
-}
+  addItemToCart,
+  clearCartItems,
+  clearLastAddedId,
+  removeItemFromCart,
+  selectCartState,
+  selectCartSummary,
+  setActiveCategoryFilter as setActiveCategoryFilterAction,
+  setCartOpen,
+  setSearchOpen,
+  updateItemQuantity,
+} from "@/lib/store/features/cart/cartSlice";
+import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
+import type { ProductItem } from "@/types/store";
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>([]);
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [activeCategoryFilter, setActiveCategoryFilter] = useState<string | null>(
-    null
+  return <>{children}</>;
+}
+
+export function useCart() {
+  const dispatch = useAppDispatch();
+  const cart = useAppSelector(selectCartState);
+  const summary = useAppSelector(selectCartSummary);
+
+  const addToCart = useCallback(
+    (product: ProductItem, quantity = 1) => {
+      dispatch(addItemToCart({ product, quantity }));
+      window.setTimeout(() => {
+        dispatch(clearLastAddedId(product.id));
+      }, 1400);
+    },
+    [dispatch]
   );
-  const [lastAddedId, setLastAddedId] = useState<string | null>(null);
 
-  const addToCart = useCallback((product: ProductItem, quantity = 1) => {
-    const qtyToAdd = Math.max(1, quantity);
-    setItems((prev) => {
-      const existing = prev.find((entry) => entry.product.id === product.id);
-      if (existing) {
-        return prev.map((entry) =>
-          entry.product.id === product.id
-            ? { ...entry, quantity: entry.quantity + qtyToAdd }
-            : entry
-        );
-      }
-      return [...prev, { product, quantity: qtyToAdd }];
-    });
-    setLastAddedId(product.id);
-    window.setTimeout(() => {
-      setLastAddedId((current) => (current === product.id ? null : current));
-    }, 1400);
-  }, []);
+  const updateQuantity = useCallback(
+    (productId: string, quantity: number) => {
+      dispatch(updateItemQuantity({ productId, quantity }));
+    },
+    [dispatch]
+  );
 
-  const updateQuantity = useCallback((productId: string, quantity: number) => {
-    setItems((prev) =>
-      quantity <= 0
-        ? prev.filter((entry) => entry.product.id !== productId)
-        : prev.map((entry) =>
-            entry.product.id === productId ? { ...entry, quantity } : entry
-          )
-    );
-  }, []);
-
-  const removeItem = useCallback((productId: string) => {
-    setItems((prev) => prev.filter((entry) => entry.product.id !== productId));
-  }, []);
+  const removeItem = useCallback(
+    (productId: string) => {
+      dispatch(removeItemFromCart(productId));
+    },
+    [dispatch]
+  );
 
   const clearCart = useCallback(() => {
-    setItems([]);
-  }, []);
+    dispatch(clearCartItems());
+  }, [dispatch]);
 
-  const value = useMemo<CartContextValue>(() => {
-    const totalItems = items.reduce((sum, entry) => sum + entry.quantity, 0);
-    const subtotal = items.reduce(
-      (sum, entry) => sum + entry.product.price * entry.quantity,
-      0
-    );
-    const discountPercent = computeBulkDiscountPercent(totalItems);
-    const discountAmount = Math.round((subtotal * discountPercent) / 100);
-    const finalTotal = subtotal - discountAmount;
+  const openCart = useCallback(() => {
+    dispatch(setCartOpen(true));
+  }, [dispatch]);
 
-    return {
-      items,
-      totalItems,
-      subtotal,
-      discountPercent,
-      discountAmount,
-      finalTotal,
-      isCartOpen,
-      isSearchOpen,
-      activeCategoryFilter,
-      lastAddedId,
-      openCart: () => setIsCartOpen(true),
-      closeCart: () => setIsCartOpen(false),
-      openSearch: () => setIsSearchOpen(true),
-      closeSearch: () => setIsSearchOpen(false),
-      setActiveCategoryFilter,
-      addToCart,
-      updateQuantity,
-      removeItem,
-      clearCart,
-    };
-  }, [
-    items,
-    isCartOpen,
-    isSearchOpen,
-    activeCategoryFilter,
-    lastAddedId,
+  const closeCart = useCallback(() => {
+    dispatch(setCartOpen(false));
+  }, [dispatch]);
+
+  const openSearch = useCallback(() => {
+    dispatch(setSearchOpen(true));
+  }, [dispatch]);
+
+  const closeSearch = useCallback(() => {
+    dispatch(setSearchOpen(false));
+  }, [dispatch]);
+
+  const setActiveCategoryFilter = useCallback(
+    (slug: string | null) => {
+      dispatch(setActiveCategoryFilterAction(slug));
+    },
+    [dispatch]
+  );
+
+  return {
+    items: cart.items,
+    totalItems: summary.totalItems,
+    subtotal: summary.subtotal,
+    discountPercent: summary.discountPercent,
+    discountAmount: summary.discountAmount,
+    finalTotal: summary.finalTotal,
+    isCartOpen: cart.isCartOpen,
+    isSearchOpen: cart.isSearchOpen,
+    activeCategoryFilter: cart.activeCategoryFilter,
+    lastAddedId: cart.lastAddedId,
+    openCart,
+    closeCart,
+    openSearch,
+    closeSearch,
+    setActiveCategoryFilter,
     addToCart,
     updateQuantity,
     removeItem,
     clearCart,
-  ]);
-
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
-}
-
-export function useCart() {
-  const ctx = useContext(CartContext);
-  if (!ctx) {
-    throw new Error("useCart must be used within a CartProvider");
-  }
-  return ctx;
+  };
 }

@@ -5,6 +5,10 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { CATEGORIES, FEATURED_PRODUCTS } from "@/data/catalog";
 import { useCart } from "@/context/cart-context";
+import {
+  useGetCategoriesQuery,
+  useGetProductsQuery,
+} from "@/lib/store/services/catalogApi";
 import { ProductCard } from "@/components/shared/ProductCard";
 import type { CategoryItem, ProductItem } from "@/types/store";
 
@@ -27,13 +31,19 @@ export function FeaturedProducts({
   } = useCart();
   const [startIndex, setStartIndex] = useState(0);
 
+  const { data: rtkProductsData } = useGetProductsQuery({ limit: 100 });
+  const { data: rtkCategories } = useGetCategoriesQuery();
+
+  const activeProducts = rtkProductsData?.items ?? products;
+  const activeCategories = rtkCategories ?? categories;
+
   const filteredProducts = useMemo(() => {
-    if (!activeCategoryFilter) return products;
-    const matches = products.filter(
+    if (!activeCategoryFilter) return activeProducts;
+    const matches = activeProducts.filter(
       (item) => item.categorySlug === activeCategoryFilter
     );
-    return matches.length > 0 ? matches : products;
-  }, [activeCategoryFilter, products]);
+    return matches.length > 0 ? matches : activeProducts;
+  }, [activeCategoryFilter, activeProducts]);
 
   const maxStart = Math.max(0, filteredProducts.length - PAGE_SIZE);
   const safeStart = Math.min(startIndex, maxStart);
@@ -45,9 +55,10 @@ export function FeaturedProducts({
   const activeCategoryName = useMemo(() => {
     if (!activeCategoryFilter) return null;
     return (
-      categories.find((cat) => cat.id === activeCategoryFilter)?.title ?? null
+      activeCategories.find((cat) => cat.id === activeCategoryFilter)?.title ??
+      null
     );
-  }, [activeCategoryFilter, categories]);
+  }, [activeCategoryFilter, activeCategories]);
 
   const handlePrev = () => {
     setStartIndex((prev) => (prev <= 0 ? maxStart : prev - 1));

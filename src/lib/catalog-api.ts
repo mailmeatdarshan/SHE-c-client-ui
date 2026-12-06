@@ -111,15 +111,9 @@ async function fetchJsonWithTimeout<T>(
   }
 }
 
-export async function fetchCatalogCategories(): Promise<CategoryItem[]> {
-  const backendCategories = await fetchJsonWithTimeout<BackendCategory[]>(
-    `${CATALOG_BASE_URL}/categories`
-  );
-
-  if (!backendCategories || !Array.isArray(backendCategories)) {
-    return CATEGORIES;
-  }
-
+export function mergeCatalogCategories(
+  backendCategories: BackendCategory[]
+): CategoryItem[] {
   const mappedBackend = backendCategories.map((cat, idx) =>
     mapBackendCategoryToItem(cat, idx)
   );
@@ -133,6 +127,34 @@ export async function fetchCatalogCategories(): Promise<CategoryItem[]> {
   );
 
   return [...mappedBackend, ...remainingDummy];
+}
+
+export function mergeCatalogProducts(
+  backendProducts: BackendProduct[]
+): ProductItem[] {
+  const mappedBackend = backendProducts.map(mapBackendProductToItem);
+  const seenIds = new Set(mappedBackend.map((p) => p.id));
+  const seenNames = new Set(
+    mappedBackend.map((p) => p.name.trim().toLowerCase())
+  );
+
+  const remainingDummy = FEATURED_PRODUCTS.filter(
+    (p) => !seenIds.has(p.id) && !seenNames.has(p.name.trim().toLowerCase())
+  );
+
+  return [...mappedBackend, ...remainingDummy];
+}
+
+export async function fetchCatalogCategories(): Promise<CategoryItem[]> {
+  const backendCategories = await fetchJsonWithTimeout<BackendCategory[]>(
+    `${CATALOG_BASE_URL}/categories`
+  );
+
+  if (!backendCategories || !Array.isArray(backendCategories)) {
+    return CATEGORIES;
+  }
+
+  return mergeCatalogCategories(backendCategories);
 }
 
 export async function fetchCatalogProducts(params?: {
@@ -161,17 +183,7 @@ export async function fetchCatalogProducts(params?: {
     return FEATURED_PRODUCTS;
   }
 
-  const mappedBackend = response.data.map(mapBackendProductToItem);
-  const seenIds = new Set(mappedBackend.map((p) => p.id));
-  const seenNames = new Set(
-    mappedBackend.map((p) => p.name.trim().toLowerCase())
-  );
-
-  const remainingDummy = FEATURED_PRODUCTS.filter(
-    (p) => !seenIds.has(p.id) && !seenNames.has(p.name.trim().toLowerCase())
-  );
-
-  return [...mappedBackend, ...remainingDummy];
+  return mergeCatalogProducts(response.data);
 }
 
 export async function fetchProductById(
