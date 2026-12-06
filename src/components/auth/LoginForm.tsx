@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
@@ -9,6 +9,8 @@ import {
   AUTH_SUBMIT_BUTTON_CLASS,
   AuthLayoutShell,
 } from "@/components/auth/AuthLayoutShell";
+import { selectCurrentUser } from "@/lib/store/features/auth/authSlice";
+import { useAppSelector } from "@/lib/store/hooks";
 import { useLoginMutation } from "@/lib/store/services/authApi";
 
 function extractAuthErrorMessage(err: unknown): string {
@@ -27,6 +29,7 @@ function extractAuthErrorMessage(err: unknown): string {
 export function LoginForm() {
   const router = useRouter();
   const [login, { isLoading }] = useLoginMutation();
+  const currentUser = useAppSelector(selectCurrentUser);
 
   const [mode, setMode] = useState<"login" | "forgot">("login");
   const [email, setEmail] = useState("");
@@ -34,6 +37,12 @@ export function LoginForm() {
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (currentUser && !isRedirecting) {
+      router.replace("/account");
+    }
+  }, [currentUser, isRedirecting, router]);
 
   const isSubmitting = isLoading || isRedirecting;
 

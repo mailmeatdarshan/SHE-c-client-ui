@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useCart } from "@/context/cart-context";
+import { useAppSelector } from "@/lib/store/hooks";
+import { selectCurrentUser } from "@/lib/store/features/auth/authSlice";
 
 const SUB_NAV_ITEMS = [
   { label: "Shop All", href: "/shop" },
@@ -22,6 +24,7 @@ const SUB_NAV_ITEMS = [
 
 export function SiteHeader() {
   const { totalItems, openCart, openSearch, setActiveCategoryFilter } = useCart();
+  const currentUser = useAppSelector(selectCurrentUser);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
@@ -69,13 +72,26 @@ export function SiteHeader() {
               <span className="text-[10px] font-semibold tracking-wider">LEARN</span>
             </Link>
 
-            <Link
-              href="/account/login"
-              className="flex flex-col items-center gap-1 text-white/90 transition-colors hover:text-white"
-            >
-              <User className="size-4" />
-              <span className="text-[10px] font-semibold tracking-wider">ACCOUNT</span>
-            </Link>
+            {currentUser ? (
+              <Link
+                href="/account"
+                className="flex flex-col items-center gap-1 text-[#18B872] transition-colors hover:text-[#22d386]"
+                title={`${currentUser.firstname} ${currentUser.lastname} (${currentUser.email})`}
+              >
+                <User className="size-4" />
+                <span className="max-w-[84px] truncate text-[10px] font-bold uppercase tracking-wider">
+                  {currentUser.firstname}
+                </span>
+              </Link>
+            ) : (
+              <Link
+                href="/account/login"
+                className="flex flex-col items-center gap-1 text-white/90 transition-colors hover:text-white"
+              >
+                <User className="size-4" />
+                <span className="text-[10px] font-semibold tracking-wider">ACCOUNT</span>
+              </Link>
+            )}
 
             <button
               type="button"
@@ -159,11 +175,13 @@ export function SiteHeader() {
               </Link>
             ))}
             <Link
-              href="/account/login"
+              href={currentUser ? "/account" : "/account/login"}
               onClick={() => setMobileMenuOpen(false)}
               className="text-sm font-semibold text-neutral-800"
             >
-              Account / Sign In
+              {currentUser
+                ? `Account (${currentUser.firstname})`
+                : "Account / Sign In"}
             </Link>
           </nav>
         )}

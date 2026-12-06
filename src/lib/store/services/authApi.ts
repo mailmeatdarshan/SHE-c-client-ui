@@ -10,8 +10,17 @@ export interface LoginResponse {
   id: number | string;
 }
 
+export interface AuthUser {
+  id: number | string;
+  firstname: string;
+  lastname: string;
+  email: string;
+  role: string;
+}
+
 export const authApi = createApi({
   reducerPath: "authApi",
+  tagTypes: ["Session"],
   baseQuery: fetchBaseQuery({
     baseUrl: `${BACKEND_API_URL}/api/auth`,
     credentials: "include",
@@ -23,8 +32,13 @@ export const authApi = createApi({
         method: "POST",
         body: credentials,
       }),
+      invalidatesTags: ["Session"],
+    }),
+    getSelf: builder.query<AuthUser, void>({
+      query: () => "/auth/self",
+      providesTags: ["Session"],
     }),
   }),
 });
 
-export const { useLoginMutation } = authApi;
+export const { useLoginMutation, useGetSelfQuery } = authApi;
