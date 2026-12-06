@@ -246,6 +246,9 @@ export const REVIEW_FILTER_TAGS = [
 ];
 
 export function getProductOverview(product: ProductItem): string {
+  if (product.description?.trim()) {
+    return product.description;
+  }
   switch (product.categorySlug) {
     case "thinners-solvents":
       return `Engineered for clean evaporation and pinpoint spray atomization. ${product.name} prevents blushing in humid weather while unlocking smooth leveling, maximum gloss development, and reliable curing across industrial and automotive workshops.`;

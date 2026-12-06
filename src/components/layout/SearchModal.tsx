@@ -1,26 +1,44 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Search, X } from "lucide-react";
 import { FEATURED_PRODUCTS } from "@/data/catalog";
+import { fetchCatalogProducts } from "@/lib/catalog-api";
 import { useCart } from "@/context/cart-context";
+import type { ProductItem } from "@/types/store";
 
 export function SearchModal() {
   const { isSearchOpen, closeSearch, addToCart, openCart } = useCart();
   const [query, setQuery] = useState("");
+  const [catalogProducts, setCatalogProducts] =
+    useState<ProductItem[]>(FEATURED_PRODUCTS);
+
+  useEffect(() => {
+    if (!isSearchOpen) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      fetchCatalogProducts({ q: query.trim() || undefined }).then((items) => {
+        if (active) setCatalogProducts(items);
+      });
+    }, 220);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [isSearchOpen, query]);
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return FEATURED_PRODUCTS.slice(0, 4);
-    return FEATURED_PRODUCTS.filter(
+    if (!q) return catalogProducts.slice(0, 6);
+    return catalogProducts.filter(
       (item) =>
         item.name.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q) ||
         item.sku.toLowerCase().includes(q)
     );
-  }, [query]);
+  }, [catalogProducts, query]);
 
   if (!isSearchOpen) return null;
 
@@ -55,7 +73,8 @@ export function SearchModal() {
         <div className="max-h-96 overflow-y-auto p-4">
           {matches.length === 0 ? (
             <p className="py-10 text-center text-sm text-neutral-500">
-              No coatings matched &ldquo;{query}&rdquo;. Try searching for Sedacryl, Thinner, Dye, or Primer.
+              No coatings matched &ldquo;{query}&rdquo;. Try searching for
+              Sedacryl, Thinner, Dye, or Primer.
             </p>
           ) : (
             <ul className="divide-y divide-neutral-100">
@@ -74,6 +93,7 @@ export function SearchModal() {
                         src={product.image}
                         alt={product.imageAlt}
                         fill
+                        unoptimized={product.image.startsWith("http")}
                         className="object-contain p-1"
                       />
                     </div>
@@ -85,7 +105,8 @@ export function SearchModal() {
                         {product.name}
                       </p>
                       <p className="text-xs text-neutral-500">
-                        ₹{product.price.toLocaleString("en-IN")} · {product.packSize}
+                        ₹{product.price.toLocaleString("en-IN")} ·{" "}
+                        {product.packSize}
                       </p>
                     </div>
                   </Link>

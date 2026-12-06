@@ -8,14 +8,27 @@ export interface CategoryItem {
   href: string;
 }
 
+export interface ProductPriceOption {
+  label: string;
+  price: number;
+}
+
+export interface ProductAttributeEntry {
+  name: string;
+  value: string | number | boolean | string[];
+}
+
 export interface ProductItem {
   id: string;
   sku: string;
   name: string;
+  description?: string;
   category: string;
   categorySlug: string;
   packSize: string;
   price: number;
+  priceOptions?: ProductPriceOption[];
+  attributes?: ProductAttributeEntry[];
   originalPrice?: number;
   discountBadge?: string;
   isBestSeller?: boolean;
@@ -25,6 +38,59 @@ export interface ProductItem {
   image: string;
   imageAlt: string;
   badgeColor?: string;
+}
+
+export interface BackendCategoryPriceConfigItem {
+  priceType: "base" | "additional";
+  availableOptions: string[];
+}
+
+export interface BackendCategoryAttribute {
+  name: string;
+  widgetType: string;
+  defaultValue: string | number | boolean | string[];
+  availableOptions?: string[];
+  unit?: string;
+  isRequired?: boolean;
+}
+
+export interface BackendCategory {
+  _id: string;
+  name: string;
+  description?: string;
+  priceConfiguration: Record<string, BackendCategoryPriceConfigItem>;
+  attributes: BackendCategoryAttribute[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface BackendProductPriceConfigItem {
+  priceType: "base" | "additional";
+  availableOptions: Record<string, number>;
+}
+
+export interface BackendProduct {
+  _id: string;
+  name: string;
+  description: string;
+  image: string;
+  priceConfiguration: Record<string, BackendProductPriceConfigItem>;
+  attributes: ProductAttributeEntry[];
+  categoryId: string;
+  category?: Pick<
+    BackendCategory,
+    "_id" | "name" | "attributes" | "priceConfiguration"
+  >;
+  isPublish: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface PaginatedBackendProductsResponse {
+  data: BackendProduct[];
+  total: number;
+  pageSize: number;
+  currentPage: number;
 }
 
 export interface LearnTopic {

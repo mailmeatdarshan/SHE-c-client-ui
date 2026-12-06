@@ -39,6 +39,7 @@ export function ProductCard({
           src={product.image}
           alt={product.imageAlt}
           fill
+          unoptimized={product.image.startsWith("http")}
           className="object-contain"
         />
       </Link>

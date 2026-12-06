@@ -5,6 +5,10 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { NewsletterBanner } from "@/components/home/NewsletterBanner";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { ShopCollection } from "@/components/shop/ShopCollection";
+import {
+  fetchCatalogCategories,
+  fetchCatalogProducts,
+} from "@/lib/catalog-api";
 
 export const metadata: Metadata = {
   title: "All Products | Shri Hari Enterprises",
@@ -21,8 +25,19 @@ async function ShopCollectionWithParams({
 }: {
   searchParams: Promise<{ category?: string }>;
 }) {
-  const params = await searchParams;
-  return <ShopCollection initialCategory={params.category ?? "all"} />;
+  const [params, products, categories] = await Promise.all([
+    searchParams,
+    fetchCatalogProducts(),
+    fetchCatalogCategories(),
+  ]);
+
+  return (
+    <ShopCollection
+      initialCategory={params.category ?? "all"}
+      initialProducts={products}
+      categories={categories}
+    />
+  );
 }
 
 export default function ShopPage({ searchParams }: ShopPageProps) {

@@ -3,9 +3,14 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { ChevronDown } from "lucide-react";
-import { FEATURED_PRODUCTS, SHOP_FILTER_TABS } from "@/data/catalog";
+import {
+  CATEGORIES,
+  FEATURED_PRODUCTS,
+  SHOP_FILTER_TABS,
+} from "@/data/catalog";
 import { useCart } from "@/context/cart-context";
 import { ProductCard } from "@/components/shared/ProductCard";
+import type { CategoryItem, ProductItem } from "@/types/store";
 
 type SortOption = "featured" | "best-selling" | "price-asc" | "price-desc";
 
@@ -18,11 +23,33 @@ const SORT_LABELS: Record<SortOption, string> = {
 
 interface ShopCollectionProps {
   initialCategory?: string;
+  initialProducts?: ProductItem[];
+  categories?: CategoryItem[];
 }
 
-export function ShopCollection({ initialCategory = "all" }: ShopCollectionProps) {
+export function ShopCollection({
+  initialCategory = "all",
+  initialProducts = FEATURED_PRODUCTS,
+  categories = CATEGORIES,
+}: ShopCollectionProps) {
   const { addToCart, lastAddedId } = useCart();
-  const validInitial = SHOP_FILTER_TABS.some((tab) => tab.id === initialCategory)
+
+  const filterTabs = useMemo(() => {
+    const baseTabs = [
+      { id: "all", label: "All" },
+      { id: "best-sellers", label: "Best Sellers" },
+    ];
+    const seenIds = new Set(baseTabs.map((t) => t.id));
+    const categoryTabs = categories
+      .filter((c) => !seenIds.has(c.id))
+      .map((c) => ({ id: c.id, label: c.title }));
+
+    return categoryTabs.length > 0
+      ? [...baseTabs, ...categoryTabs]
+      : [...SHOP_FILTER_TABS];
+  }, [categories]);
+
+  const validInitial = filterTabs.some((tab) => tab.id === initialCategory)
     ? initialCategory
     : "all";
 
@@ -30,13 +57,16 @@ export function ShopCollection({ initialCategory = "all" }: ShopCollectionProps)
   const [sortBy, setSortBy] = useState<SortOption>("featured");
 
   const activeTabLabel =
-    SHOP_FILTER_TABS.find((tab) => tab.id === activeTab)?.label ?? "All";
+    filterTabs.find((tab) => tab.id === activeTab)?.label ?? "All";
 
   const displayedProducts = useMemo(() => {
-    const filtered = FEATURED_PRODUCTS.filter((product) => {
+    const filtered = initialProducts.filter((product) => {
       if (activeTab === "all") return true;
       if (activeTab === "best-sellers") return Boolean(product.isBestSeller);
-      return product.categorySlug === activeTab;
+      return (
+        product.categorySlug === activeTab ||
+        product.category.toLowerCase() === activeTabLabel.toLowerCase()
+      );
     });
 
     const sorted = [...filtered];
@@ -54,7 +84,7 @@ export function ShopCollection({ initialCategory = "all" }: ShopCollectionProps)
         break;
     }
     return sorted;
-  }, [activeTab, sortBy]);
+  }, [activeTab, activeTabLabel, initialProducts, sortBy]);
 
   return (
     <section className="mx-auto max-w-6xl px-4 pt-8 pb-14 sm:px-6">
@@ -82,7 +112,7 @@ export function ShopCollection({ initialCategory = "all" }: ShopCollectionProps)
           aria-label="Product category filters"
           className="flex flex-wrap items-center gap-2.5"
         >
-          {SHOP_FILTER_TABS.map((tab) => {
+          {filterTabs.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
               <button

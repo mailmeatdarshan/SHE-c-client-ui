@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -9,6 +10,23 @@ import { LearnSection } from "@/components/home/LearnSection";
 import { SuccessStories } from "@/components/home/SuccessStories";
 import { ReviewsSection } from "@/components/home/ReviewsSection";
 import { NewsletterBanner } from "@/components/home/NewsletterBanner";
+import {
+  fetchCatalogCategories,
+  fetchCatalogProducts,
+} from "@/lib/catalog-api";
+
+async function DynamicCategoryGrid() {
+  const categories = await fetchCatalogCategories();
+  return <CategoryGrid categories={categories} />;
+}
+
+async function DynamicFeaturedProducts() {
+  const [products, categories] = await Promise.all([
+    fetchCatalogProducts(),
+    fetchCatalogCategories(),
+  ]);
+  return <FeaturedProducts products={products} categories={categories} />;
+}
 
 export default function Home() {
   return (
@@ -17,8 +35,12 @@ export default function Home() {
       <SiteHeader />
       <main className="flex-1">
         <HeroSection />
-        <CategoryGrid />
-        <FeaturedProducts />
+        <Suspense fallback={<CategoryGrid />}>
+          <DynamicCategoryGrid />
+        </Suspense>
+        <Suspense fallback={<FeaturedProducts />}>
+          <DynamicFeaturedProducts />
+        </Suspense>
         <BundleBanner />
         <LearnSection />
         <SuccessStories />

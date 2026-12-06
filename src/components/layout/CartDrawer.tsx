@@ -96,6 +96,7 @@ export function CartDrawer() {
                       src={product.image}
                       alt={product.imageAlt}
                       fill
+                      unoptimized={product.image.startsWith("http")}
                       className="object-contain p-1.5"
                     />
                   </div>

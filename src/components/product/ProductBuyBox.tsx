@@ -30,9 +30,13 @@ import type { ProductItem } from "@/types/store";
 
 interface ProductBuyBoxProps {
   product: ProductItem;
+  relatedProducts?: ProductItem[];
 }
 
-export function ProductBuyBox({ product }: ProductBuyBoxProps) {
+export function ProductBuyBox({
+  product,
+  relatedProducts = FEATURED_PRODUCTS,
+}: ProductBuyBoxProps) {
   const { addToCart, lastAddedId, openCart } = useCart();
 
   const galleryImages = useMemo(
@@ -45,10 +49,27 @@ export function ProductBuyBox({ product }: ProductBuyBoxProps) {
     [product.image, product.imageAlt, product.name]
   );
 
+  const packOptions = useMemo(() => {
+    if (product.priceOptions && product.priceOptions.length > 0) {
+      return product.priceOptions.slice(0, 3).map((opt) => ({
+        id: `opt-${opt.label}`,
+        label: opt.label,
+        sublabel: `₹${opt.price.toLocaleString("en-IN")}`,
+        directPrice: opt.price,
+        multiplier: 1,
+        discountPercent: 0,
+      }));
+    }
+    return PRODUCT_PACK_OPTIONS.map((opt) => ({
+      ...opt,
+      directPrice: null as number | null,
+    }));
+  }, [product.priceOptions]);
+
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [isZoomOpen, setIsZoomOpen] = useState(false);
   const [selectedShadeId, setSelectedShadeId] = useState(PRODUCT_SHADES[1].id);
-  const [selectedPackId, setSelectedPackId] = useState(PRODUCT_PACK_OPTIONS[0].id);
+  const [selectedPackId, setSelectedPackId] = useState(packOptions[0].id);
   const [purchaseMode, setPurchaseMode] = useState<"subscribe" | "one-time">(
     "subscribe"
   );
@@ -56,27 +77,37 @@ export function ProductBuyBox({ product }: ProductBuyBoxProps) {
   const [quantity, setQuantity] = useState(1);
 
   const selectedPack =
-    PRODUCT_PACK_OPTIONS.find((p) => p.id === selectedPackId) ??
-    PRODUCT_PACK_OPTIONS[0];
+    packOptions.find((p) => p.id === selectedPackId) ?? packOptions[0];
 
-  const basePackTotal = Math.round(
-    product.price *
-      selectedPack.multiplier *
-      (1 - selectedPack.discountPercent / 100)
-  );
+  const basePackTotal =
+    selectedPack.directPrice !== null
+      ? Math.round(selectedPack.directPrice)
+      : Math.round(
+          product.price *
+            selectedPack.multiplier *
+            (1 - selectedPack.discountPercent / 100)
+        );
   const subscribePrice = Math.round(basePackTotal * 0.9);
   const activeUnitPrice =
     purchaseMode === "subscribe" ? subscribePrice : basePackTotal;
 
   const alsoLikeProducts = useMemo(
-    () => FEATURED_PRODUCTS.filter((p) => p.id !== product.id).slice(0, 4),
-    [product.id]
+    () => relatedProducts.filter((p) => p.id !== product.id).slice(0, 4),
+    [product.id, relatedProducts]
   );
 
   const isCurrentAdded = lastAddedId === product.id;
 
   const handlePrimaryAdd = () => {
-    addToCart(product, quantity * selectedPack.multiplier);
+    const itemToAdd: ProductItem =
+      selectedPack.directPrice !== null
+        ? {
+            ...product,
+            price: activeUnitPrice,
+            packSize: selectedPack.label,
+          }
+        : product;
+    addToCart(itemToAdd, quantity * selectedPack.multiplier);
     openCart();
   };
 
@@ -90,7 +121,7 @@ export function ProductBuyBox({ product }: ProductBuyBoxProps) {
               const active = idx === selectedImageIdx;
               return (
                 <button
-                  key={img.src}
+                  key={`${img.src}-${idx}`}
                   type="button"
                   onClick={() => setSelectedImageIdx(idx)}
                   aria-label={`View gallery image ${idx + 1}`}
@@ -104,6 +135,7 @@ export function ProductBuyBox({ product }: ProductBuyBoxProps) {
                     src={img.src}
                     alt={img.alt}
                     fill
+                    unoptimized={img.src.startsWith("http")}
                     className="object-cover p-1"
                   />
                 </button>
@@ -122,6 +154,7 @@ export function ProductBuyBox({ product }: ProductBuyBoxProps) {
               alt={galleryImages[selectedImageIdx].alt}
               fill
               priority
+              unoptimized={galleryImages[selectedImageIdx].src.startsWith("http")}
               className="object-contain p-6"
             />
             <button
@@ -225,9 +258,18 @@ export function ProductBuyBox({ product }: ProductBuyBoxProps) {
 
           {/* Pack Quantity Tiers */}
           <div className="mt-6">
-            <p className="text-xs font-bold text-neutral-900">Quantity</p>
-            <div className="mt-2.5 grid grid-cols-3 overflow-hidden rounded-full border border-neutral-300 bg-white p-0.5">
-              {PRODUCT_PACK_OPTIONS.map((option) => {
+            <p className="text-xs font-bold text-neutral-900">
+              {product.priceOptions && product.priceOptions.length > 0
+                ? "Pack Size"
+                : "Quantity"}
+            </p>
+            <div
+              className="mt-2.5 grid overflow-hidden rounded-full border border-neutral-300 bg-white p-0.5"
+              style={{
+                gridTemplateColumns: `repeat(${packOptions.length}, minmax(0, 1fr))`,
+              }}
+            >
+              {packOptions.map((option) => {
                 const isSelected = selectedPackId === option.id;
                 return (
                   <button
@@ -487,6 +529,7 @@ export function ProductBuyBox({ product }: ProductBuyBoxProps) {
                         src={item.image}
                         alt={item.imageAlt}
                         fill
+                        unoptimized={item.image.startsWith("http")}
                         className="object-contain"
                       />
                     </Link>
@@ -550,6 +593,7 @@ export function ProductBuyBox({ product }: ProductBuyBoxProps) {
               src={galleryImages[selectedImageIdx].src}
               alt={galleryImages[selectedImageIdx].alt}
               fill
+              unoptimized={galleryImages[selectedImageIdx].src.startsWith("http")}
               className="object-contain p-8"
             />
           </div>

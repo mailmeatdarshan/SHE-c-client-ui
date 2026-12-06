@@ -57,10 +57,12 @@ function UsageIcon({
 
 interface ProductDetailsSectionsProps {
   product: ProductItem;
+  relatedProducts?: ProductItem[];
 }
 
 export function ProductDetailsSections({
   product,
+  relatedProducts = FEATURED_PRODUCTS,
 }: ProductDetailsSectionsProps) {
   const { addToCart, lastAddedId } = useCart();
 
@@ -80,8 +82,8 @@ export function ProductDetailsSections({
 
   const featureSplits = useMemo(() => getFeatureSplits(product), [product]);
   const moreProducts = useMemo(
-    () => FEATURED_PRODUCTS.filter((item) => item.id !== product.id).slice(0, 3),
-    [product.id]
+    () => relatedProducts.filter((item) => item.id !== product.id).slice(0, 3),
+    [product.id, relatedProducts]
   );
 
   const filteredReviews = useMemo(() => {

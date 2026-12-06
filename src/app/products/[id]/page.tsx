@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { FEATURED_PRODUCTS } from "@/data/catalog";
+import { fetchCatalogProducts, fetchProductById } from "@/lib/catalog-api";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { NewsletterBanner } from "@/components/home/NewsletterBanner";
@@ -20,31 +22,61 @@ export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
   const { id } = await params;
-  const product = FEATURED_PRODUCTS.find((item) => item.id === id);
-  if (!product) {
-    return { title: "Product Not Found | Shri Hari Enterprises" };
+  const dummy = FEATURED_PRODUCTS.find((item) => item.id === id);
+  if (dummy) {
+    return {
+      title: `${dummy.name} | Shri Hari Enterprises`,
+      description: `Shop ${dummy.name} (${dummy.packSize}) from Shri Hari Enterprises.`,
+    };
   }
   return {
-    title: `${product.name} | Shri Hari Enterprises`,
-    description: `Shop ${product.name} (${product.packSize}) from Shri Hari Enterprises.`,
+    title: "Product Details | Shri Hari Enterprises",
+    description:
+      "Shop Shri Hari Enterprises industrial paints, thinners, dyes, and coatings.",
   };
 }
 
-export default async function ProductDetailPage({ params }: ProductPageProps) {
+async function ProductDetailContent({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
-  const product = FEATURED_PRODUCTS.find((item) => item.id === id);
+  const [product, catalogProducts] = await Promise.all([
+    fetchProductById(id),
+    fetchCatalogProducts(),
+  ]);
 
   if (!product) {
     notFound();
   }
 
   return (
+    <>
+      <ProductBuyBox product={product} relatedProducts={catalogProducts} />
+      <ProductDetailsSections
+        product={product}
+        relatedProducts={catalogProducts}
+      />
+    </>
+  );
+}
+
+export default function ProductDetailPage({ params }: ProductPageProps) {
+  return (
     <div className="flex min-h-screen flex-col bg-white">
       <AnnouncementBar variant="shipping" />
       <SiteHeader />
       <main className="flex-1">
-        <ProductBuyBox product={product} />
-        <ProductDetailsSections product={product} />
+        <Suspense
+          fallback={
+            <div className="mx-auto max-w-6xl px-4 py-20 text-center text-sm text-neutral-500">
+              Loading product details...
+            </div>
+          }
+        >
+          <ProductDetailContent params={params} />
+        </Suspense>
         <NewsletterBanner />
       </main>
       <SiteFooter />
