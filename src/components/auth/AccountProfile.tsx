@@ -3,24 +3,38 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Mail, Shield, User } from "lucide-react";
+import { Loader2, LogOut, Mail, Shield, User } from "lucide-react";
 import { AuthLayoutShell } from "@/components/auth/AuthLayoutShell";
 import {
   selectCurrentUser,
   selectIsAuthInitialized,
 } from "@/lib/store/features/auth/authSlice";
 import { useAppSelector } from "@/lib/store/hooks";
+import { useLogoutMutation } from "@/lib/store/services/authApi";
 
 export function AccountProfile() {
   const router = useRouter();
   const currentUser = useAppSelector(selectCurrentUser);
   const isInitialized = useAppSelector(selectIsAuthInitialized);
+  const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
 
   useEffect(() => {
     if (isInitialized && !currentUser) {
       router.replace("/account/login");
     }
   }, [currentUser, isInitialized, router]);
+
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    try {
+      await logout().unwrap();
+    } catch {
+      // Session state is cleared via authSlice/authApi even if token already expired
+    } finally {
+      router.replace("/account/login");
+      router.refresh();
+    }
+  };
 
   if (!isInitialized || !currentUser) {
     return (
@@ -59,6 +73,25 @@ export function AccountProfile() {
         >
           BROWSE CATALOG
         </Link>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={isLoggingOut}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-[3px] border border-neutral-300 bg-white py-2.5 text-[11px] font-bold uppercase tracking-wider text-neutral-800 transition-colors hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isLoggingOut ? (
+            <>
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              <span>SIGNING OUT...</span>
+            </>
+          ) : (
+            <>
+              <LogOut className="size-3.5" aria-hidden="true" />
+              <span>SIGN OUT</span>
+            </>
+          )}
+        </button>
       </div>
     </AuthLayoutShell>
   );

@@ -38,7 +38,20 @@ export const authApi = createApi({
       query: () => "/auth/self",
       providesTags: ["Session"],
     }),
+    logout: builder.mutation<{ message: string }, void>({
+      query: () => ({
+        url: "/auth/logout",
+        method: "POST",
+      }),
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+        } finally {
+          dispatch(authApi.util.resetApiState());
+        }
+      },
+    }),
   }),
 });
 
-export const { useLoginMutation, useGetSelfQuery } = authApi;
+export const { useLoginMutation, useGetSelfQuery, useLogoutMutation } = authApi;

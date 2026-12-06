@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Info,
   Lightbulb,
+  LogOut,
   Menu,
   Search,
   ShoppingBag,
@@ -14,6 +16,7 @@ import { useState } from "react";
 import { useCart } from "@/context/cart-context";
 import { useAppSelector } from "@/lib/store/hooks";
 import { selectCurrentUser } from "@/lib/store/features/auth/authSlice";
+import { useLogoutMutation } from "@/lib/store/services/authApi";
 
 const SUB_NAV_ITEMS = [
   { label: "Shop All", href: "/shop" },
@@ -23,9 +26,24 @@ const SUB_NAV_ITEMS = [
 ];
 
 export function SiteHeader() {
+  const router = useRouter();
   const { totalItems, openCart, openSearch, setActiveCategoryFilter } = useCart();
   const currentUser = useAppSelector(selectCurrentUser);
+  const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    try {
+      await logout().unwrap();
+    } catch {
+      // Session state clears even if cookie/token already expired
+    } finally {
+      setMobileMenuOpen(false);
+      router.push("/account/login");
+      router.refresh();
+    }
+  };
 
   return (
     <header className="sticky top-0 z-40 w-full">
@@ -73,16 +91,30 @@ export function SiteHeader() {
             </Link>
 
             {currentUser ? (
-              <Link
-                href="/account"
-                className="flex flex-col items-center gap-1 text-[#18B872] transition-colors hover:text-[#22d386]"
-                title={`${currentUser.firstname} ${currentUser.lastname} (${currentUser.email})`}
-              >
-                <User className="size-4" />
-                <span className="max-w-[84px] truncate text-[10px] font-bold uppercase tracking-wider">
-                  {currentUser.firstname}
-                </span>
-              </Link>
+              <>
+                <Link
+                  href="/account"
+                  className="flex flex-col items-center gap-1 text-[#18B872] transition-colors hover:text-[#22d386]"
+                  title={`${currentUser.firstname} ${currentUser.lastname} (${currentUser.email})`}
+                >
+                  <User className="size-4" />
+                  <span className="max-w-[84px] truncate text-[10px] font-bold uppercase tracking-wider">
+                    {currentUser.firstname}
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  disabled={isLoggingOut}
+                  className="flex flex-col items-center gap-1 text-white/80 transition-colors hover:text-red-400 disabled:opacity-50"
+                  title="Sign out"
+                >
+                  <LogOut className="size-4" />
+                  <span className="text-[10px] font-semibold tracking-wider">
+                    {isLoggingOut ? "..." : "LOGOUT"}
+                  </span>
+                </button>
+              </>
             ) : (
               <Link
                 href="/account/login"
@@ -183,6 +215,16 @@ export function SiteHeader() {
                 ? `Account (${currentUser.firstname})`
                 : "Account / Sign In"}
             </Link>
+            {currentUser && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={isLoggingOut}
+                className="text-left text-sm font-semibold text-red-600 disabled:opacity-50"
+              >
+                {isLoggingOut ? "Signing out..." : "Sign Out"}
+              </button>
+            )}
           </nav>
         )}
       </div>

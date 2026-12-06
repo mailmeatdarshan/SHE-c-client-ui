@@ -37,6 +37,14 @@ export const authSlice = createSlice({
       state.user = null;
       state.isInitialized = true;
     });
+    builder.addMatcher(authApi.endpoints.logout.matchFulfilled, (state) => {
+      state.user = null;
+      state.isInitialized = true;
+    });
+    builder.addMatcher(authApi.endpoints.logout.matchRejected, (state) => {
+      state.user = null;
+      state.isInitialized = true;
+    });
   },
 });
 
