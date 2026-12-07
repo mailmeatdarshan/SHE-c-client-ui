@@ -2,9 +2,13 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Loader2, LogOut, Mail, Shield, User } from "lucide-react";
 import { AuthLayoutShell } from "@/components/auth/AuthLayoutShell";
+import {
+  buildCurrentPathWithQuery,
+  buildLoginRedirectUrl,
+} from "@/lib/auth-redirect";
 import {
   selectCurrentUser,
   selectIsAuthInitialized,
@@ -14,15 +18,20 @@ import { useLogoutMutation } from "@/lib/store/services/authApi";
 
 export function AccountProfile() {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const loginHref = buildLoginRedirectUrl(
+    buildCurrentPathWithQuery(pathname, searchParams)
+  );
   const currentUser = useAppSelector(selectCurrentUser);
   const isInitialized = useAppSelector(selectIsAuthInitialized);
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
 
   useEffect(() => {
     if (isInitialized && !currentUser) {
-      router.replace("/account/login");
+      router.replace(loginHref);
     }
-  }, [currentUser, isInitialized, router]);
+  }, [currentUser, isInitialized, loginHref, router]);
 
   const handleLogout = async () => {
     if (isLoggingOut) return;
@@ -31,7 +40,7 @@ export function AccountProfile() {
     } catch {
       // Session state is cleared via authSlice/authApi even if token already expired
     } finally {
-      router.replace("/account/login");
+      router.replace(loginHref);
       router.refresh();
     }
   };

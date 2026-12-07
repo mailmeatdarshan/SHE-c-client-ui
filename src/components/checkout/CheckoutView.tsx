@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   CheckCircle2,
   ChevronDown,
@@ -16,6 +16,10 @@ import {
 } from "lucide-react";
 import { useCart } from "@/context/cart-context";
 import { FEATURED_PRODUCTS } from "@/data/catalog";
+import {
+  buildCurrentPathWithQuery,
+  buildLoginRedirectUrl,
+} from "@/lib/auth-redirect";
 import { useAppSelector } from "@/lib/store/hooks";
 import {
   selectCurrentUser,
@@ -23,6 +27,7 @@ import {
 } from "@/lib/store/features/auth/authSlice";
 import {
   useGetSelfQuery,
+  useLogoutMutation,
   type AuthUser,
 } from "@/lib/store/services/authApi";
 import { useGetProductsQuery } from "@/lib/store/services/catalogApi";
@@ -60,10 +65,15 @@ type PaymentMethodId =
 
 interface CheckoutFormContentProps {
   customer: AuthUser;
+  loginRedirectUrl: string;
 }
 
-function CheckoutFormContent({ customer }: CheckoutFormContentProps) {
+function CheckoutFormContent({
+  customer,
+  loginRedirectUrl,
+}: CheckoutFormContentProps) {
   const router = useRouter();
+  const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
   const {
     items,
     subtotal,
@@ -181,6 +191,18 @@ function CheckoutFormContent({ customer }: CheckoutFormContentProps) {
       setIsPlacingOrder(false);
       clearCart();
     }, 650);
+  };
+
+  const handleCheckoutLogout = async () => {
+    if (isLoggingOut) return;
+    try {
+      await logout().unwrap();
+    } catch {
+      // Auth state clears even if session already expired
+    } finally {
+      router.replace(loginRedirectUrl);
+      router.refresh();
+    }
   };
 
   const availableStates =
@@ -313,12 +335,22 @@ function CheckoutFormContent({ customer }: CheckoutFormContentProps) {
             <section>
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-bold text-neutral-900">Contact</h2>
-                <Link
-                  href="/account"
-                  className="text-xs font-medium text-[#1773B0] underline underline-offset-2 hover:text-[#136094]"
-                >
-                  {customer.firstname} ({customer.role})
-                </Link>
+                <div className="flex items-center gap-3 text-xs">
+                  <Link
+                    href="/account"
+                    className="font-medium text-[#1773B0] underline underline-offset-2 hover:text-[#136094]"
+                  >
+                    {customer.firstname} ({customer.role})
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleCheckoutLogout}
+                    disabled={isLoggingOut}
+                    className="font-medium text-neutral-500 underline underline-offset-2 hover:text-neutral-900 disabled:opacity-50"
+                  >
+                    {isLoggingOut ? "Signing out..." : "Log out"}
+                  </button>
+                </div>
               </div>
 
               <div className="relative mt-3">
@@ -1033,6 +1065,11 @@ function CheckoutFormContent({ customer }: CheckoutFormContentProps) {
 
 export function CheckoutView() {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const loginRedirectUrl = buildLoginRedirectUrl(
+    buildCurrentPathWithQuery(pathname, searchParams)
+  );
   const currentUser = useAppSelector(selectCurrentUser);
   const isAuthInitialized = useAppSelector(selectIsAuthInitialized);
 
@@ -1045,9 +1082,9 @@ export function CheckoutView() {
 
   useEffect(() => {
     if (isAuthInitialized && !isFetching && !customer) {
-      router.replace("/account/login?returnTo=/checkout");
+      router.replace(loginRedirectUrl);
     }
-  }, [customer, isAuthInitialized, isFetching, router]);
+  }, [customer, isAuthInitialized, isFetching, loginRedirectUrl, router]);
 
   if (!isAuthInitialized || isFetching || !customer) {
     return (
@@ -1060,5 +1097,11 @@ export function CheckoutView() {
     );
   }
 
-  return <CheckoutFormContent key={customer.id} customer={customer} />;
+  return (
+    <CheckoutFormContent
+      key={customer.id}
+      customer={customer}
+      loginRedirectUrl={loginRedirectUrl}
+    />
+  );
 }

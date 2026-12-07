@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Info,
   Lightbulb,
@@ -14,6 +14,10 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useCart } from "@/context/cart-context";
+import {
+  buildCurrentPathWithQuery,
+  buildLoginRedirectUrl,
+} from "@/lib/auth-redirect";
 import { useAppSelector } from "@/lib/store/hooks";
 import { selectCurrentUser } from "@/lib/store/features/auth/authSlice";
 import { useLogoutMutation } from "@/lib/store/services/authApi";
@@ -27,6 +31,10 @@ const SUB_NAV_ITEMS = [
 
 export function SiteHeader() {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const currentUrl = buildCurrentPathWithQuery(pathname, searchParams);
+  const loginHref = buildLoginRedirectUrl(currentUrl);
   const { totalItems, openCart, openSearch, setActiveCategoryFilter } = useCart();
   const currentUser = useAppSelector(selectCurrentUser);
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
@@ -40,7 +48,7 @@ export function SiteHeader() {
       // Session state clears even if cookie/token already expired
     } finally {
       setMobileMenuOpen(false);
-      router.push("/account/login");
+      router.push(loginHref);
       router.refresh();
     }
   };
@@ -117,7 +125,7 @@ export function SiteHeader() {
               </>
             ) : (
               <Link
-                href="/account/login"
+                href={loginHref}
                 className="flex flex-col items-center gap-1 text-white/90 transition-colors hover:text-white"
               >
                 <User className="size-4" />
@@ -207,7 +215,7 @@ export function SiteHeader() {
               </Link>
             ))}
             <Link
-              href={currentUser ? "/account" : "/account/login"}
+              href={currentUser ? "/account" : loginHref}
               onClick={() => setMobileMenuOpen(false)}
               className="text-sm font-semibold text-neutral-800"
             >

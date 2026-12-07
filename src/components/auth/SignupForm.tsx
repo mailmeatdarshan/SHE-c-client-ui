@@ -9,6 +9,7 @@ import {
   AUTH_SUBMIT_BUTTON_CLASS,
   AuthLayoutShell,
 } from "@/components/auth/AuthLayoutShell";
+import { sanitizeReturnTo } from "@/lib/auth-redirect";
 import { extractAuthErrorMessage } from "@/lib/auth-errors";
 import { selectCurrentUser } from "@/lib/store/features/auth/authSlice";
 import { useAppSelector } from "@/lib/store/hooks";
@@ -17,11 +18,7 @@ import { useRegisterMutation } from "@/lib/store/services/authApi";
 export function SignupForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const rawReturnTo = searchParams.get("returnTo");
-  const returnTo =
-    rawReturnTo && rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//")
-      ? rawReturnTo
-      : null;
+  const returnTo = sanitizeReturnTo(searchParams.get("returnTo"));
 
   const [registerUser, { isLoading }] = useRegisterMutation();
   const currentUser = useAppSelector(selectCurrentUser);
