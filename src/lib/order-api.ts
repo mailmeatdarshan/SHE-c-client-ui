@@ -120,3 +120,60 @@ export async function addCustomerAddress({
   return data.customer;
 }
 
+export interface OrderItemInput {
+  productId: string;
+  name: string;
+  packSize?: string;
+  image?: string;
+  price: number;
+  quantity: number;
+}
+
+export interface CreateOrderInput {
+  customerId: string;
+  cart: OrderItemInput[];
+  address: string;
+  comment?: string;
+  paymentMode: "card" | "shop_pay" | "apple_pay" | "paypal" | "afterpay" | "cod";
+  shippingMethod: "standard" | "express";
+  couponCode?: string;
+  discountTotal?: number;
+  taxes?: number;
+}
+
+export interface CreatedOrder {
+  _id: string;
+  customerId: string;
+  userId: string;
+  cart: OrderItemInput[];
+  address: string;
+  paymentMode: CreateOrderInput["paymentMode"];
+  shippingMethod: CreateOrderInput["shippingMethod"];
+  couponCode?: string;
+  subtotal: number;
+  discountTotal: number;
+  deliveryCharges: number;
+  taxes: number;
+  total: number;
+  paymentStatus: string;
+  orderStatus: string;
+  createdAt?: string;
+}
+
+interface CreateOrderResponse {
+  success: boolean;
+  order: CreatedOrder;
+}
+
+/** Place a new customer order through order-service. */
+export async function createOrder(
+  payload: CreateOrderInput
+): Promise<CreatedOrder> {
+  const data = await orderFetch<CreateOrderResponse>("/orders", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return data.order;
+}
+
+

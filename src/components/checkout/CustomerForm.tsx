@@ -4,7 +4,9 @@ import { useMemo, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useMutation } from "@tanstack/react-query";
 import {
+  AlertCircle,
   CheckCircle2,
   ChevronDown,
   HelpCircle,
@@ -19,7 +21,11 @@ import {
 import { AddAddressModal } from "@/components/checkout/AddAddressModal";
 import { useCart } from "@/context/cart-context";
 import { FEATURED_PRODUCTS } from "@/data/catalog";
-import type { OrderCustomer } from "@/lib/order-api";
+import {
+  createOrder,
+  type CreatedOrder,
+  type OrderCustomer,
+} from "@/lib/order-api";
 import { useLogoutMutation } from "@/lib/store/services/authApi";
 import { useGetProductsQuery } from "@/lib/store/services/catalogApi";
 import type { ProductItem } from "@/types/store";
@@ -136,8 +142,12 @@ export function CustomerForm({
   >({});
 
   // Order submission state
-  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
-  const [orderReference, setOrderReference] = useState<string | null>(null);
+  const [placedOrder, setPlacedOrder] = useState<CreatedOrder | null>(null);
+  const [orderFormError, setOrderFormError] = useState<string | null>(null);
+
+  const { mutateAsync: submitOrder, isPending: isPlacingOrder } = useMutation({
+    mutationFn: createOrder,
+  });
 
   const selectedSavedAddress =
     selectedAddressOption !== "custom"
@@ -193,16 +203,55 @@ export function CustomerForm({
     addToCart(itemToAdd, 1);
   };
 
-  const handlePayNow = (e: FormEvent<HTMLFormElement>) => {
+  const resolvedDeliveryAddress = selectedSavedAddress
+    ? selectedSavedAddress.text.trim()
+    : [
+        address.trim(),
+        apartment.trim(),
+        city.trim(),
+        regionState.trim(),
+        postalCode.trim(),
+        country,
+      ]
+        .filter(Boolean)
+        .join(", ");
+
+  const handlePayNow = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (items.length === 0 || isPlacingOrder) return;
-    setIsPlacingOrder(true);
-    window.setTimeout(() => {
-      const refId = `SHE-${Math.floor(100000 + Math.random() * 900000)}`;
-      setOrderReference(refId);
-      setIsPlacingOrder(false);
+
+    if (!resolvedDeliveryAddress) {
+      setOrderFormError("Please select or enter a delivery address.");
+      return;
+    }
+
+    setOrderFormError(null);
+    try {
+      const order = await submitOrder({
+        customerId: customer._id,
+        address: resolvedDeliveryAddress,
+        paymentMode: paymentMethod,
+        shippingMethod: shippingOption,
+        couponCode: appliedPromoCode ?? undefined,
+        discountTotal: discountAmount + promoDiscount,
+        cart: items.map(({ product, quantity }) => ({
+          productId: product.id,
+          name: product.name,
+          packSize: product.packSize,
+          image: product.image,
+          price: product.price,
+          quantity,
+        })),
+      });
+      setPlacedOrder(order);
       clearCart();
-    }, 650);
+    } catch (err) {
+      setOrderFormError(
+        err instanceof Error
+          ? err.message
+          : "Unable to place your order. Please try again."
+      );
+    }
   };
 
   const handleCheckoutLogout = async () => {
@@ -220,7 +269,7 @@ export function CustomerForm({
   const availableStates =
     country === "United States" ? US_STATES : INDIAN_STATES;
 
-  if (orderReference) {
+  if (placedOrder) {
     return (
       <div className="min-h-screen bg-white text-neutral-900">
         <header className="border-b border-neutral-200 bg-white">
@@ -248,29 +297,20 @@ export function CustomerForm({
             Order confirmed, {firstName}!
           </h1>
           <p className="mt-2 text-sm text-neutral-600">
-            Confirmation reference{" "}
+            Order ID{" "}
             <strong className="font-mono text-neutral-900">
-              {orderReference}
+              {placedOrder._id}
             </strong>{" "}
-            has been sent to <strong>{email}</strong>.
+            ({placedOrder.orderStatus}) · Total{" "}
+            <strong>₹{placedOrder.total.toLocaleString("en-IN")}</strong> · sent
+            to <strong>{email}</strong>.
           </p>
           <div className="mt-6 rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-left text-xs text-neutral-700 space-y-1.5">
             <p>
               <strong>Deliver to:</strong> {firstName} {lastName}
               {company ? `, ${company}` : ""}
             </p>
-            <p>
-              {selectedSavedAddress ? (
-                selectedSavedAddress.text
-              ) : (
-                <>
-                  {address}
-                  {apartment ? `, ${apartment}` : ""}, {city}
-                  {regionState ? `, ${regionState}` : ""} {postalCode},{" "}
-                  {country}
-                </>
-              )}
-            </p>
+            <p>{placedOrder.address}</p>
           </div>
           <div className="mt-8 flex justify-center gap-3">
             <button
@@ -896,6 +936,16 @@ export function CustomerForm({
                   {saveInfoOptOut ? "Saved" : "Not now"}
                 </button>
               </div>
+
+              {orderFormError && (
+                <p
+                  role="alert"
+                  className="flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+                >
+                  <AlertCircle className="size-4 shrink-0" />
+                  <span>{orderFormError}</span>
+                </p>
+              )}
 
               <button
                 type="submit"
