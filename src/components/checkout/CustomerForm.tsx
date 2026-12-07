@@ -11,10 +11,12 @@ import {
   Loader2,
   Lock,
   MapPin,
+  Plus,
   Search,
   ShoppingBag,
   Star,
 } from "lucide-react";
+import { AddAddressModal } from "@/components/checkout/AddAddressModal";
 import { useCart } from "@/context/cart-context";
 import { FEATURED_PRODUCTS } from "@/data/catalog";
 import type { OrderCustomer } from "@/lib/order-api";
@@ -97,6 +99,7 @@ export function CustomerForm({
   const [selectedAddressOption, setSelectedAddressOption] = useState<
     number | "custom"
   >(initialSelectedAddress);
+  const [isAddAddressOpen, setIsAddAddressOpen] = useState(false);
   const [company, setCompany] = useState("");
   const [address, setAddress] = useState("");
   const [apartment, setApartment] = useState("");
@@ -461,6 +464,14 @@ export function CustomerForm({
                     <span className="text-xs font-semibold text-neutral-700">
                       Saved addresses ({customer.addresses.length})
                     </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsAddAddressOpen(true)}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#1773B0] transition-colors hover:text-[#136094] hover:underline"
+                    >
+                      <Plus className="size-3.5" />
+                      <span>Add New Address</span>
+                    </button>
                   </div>
 
                   {customer.addresses.length === 0 ? (
@@ -1159,6 +1170,17 @@ export function CustomerForm({
           </div>
         </aside>
       </div>
+
+      <AddAddressModal
+        isOpen={isAddAddressOpen}
+        customerId={customer._id}
+        onClose={() => setIsAddAddressOpen(false)}
+        onAddressAdded={(updatedCustomer) => {
+          if (updatedCustomer.addresses.length > 0) {
+            setSelectedAddressOption(updatedCustomer.addresses.length - 1);
+          }
+        }}
+      />
     </div>
   );
 }

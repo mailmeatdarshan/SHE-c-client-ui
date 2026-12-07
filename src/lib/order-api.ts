@@ -97,3 +97,26 @@ export async function fetchOrderCustomer(): Promise<OrderCustomer> {
   });
   return data.customer;
 }
+
+export interface AddAddressInput {
+  customerId: string;
+  address: string;
+  isDefault?: boolean;
+}
+
+/** Save a new delivery address on the customer document in order-service. */
+export async function addCustomerAddress({
+  customerId,
+  address,
+  isDefault = false,
+}: AddAddressInput): Promise<OrderCustomer> {
+  const data = await orderFetch<GetCustomerResponse>(
+    `/customer/addresses/${customerId}`,
+    {
+      method: "POST",
+      body: JSON.stringify({ address, isDefault }),
+    }
+  );
+  return data.customer;
+}
+
