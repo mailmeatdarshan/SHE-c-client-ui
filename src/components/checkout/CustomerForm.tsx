@@ -218,6 +218,7 @@ export function CustomerForm({
 
   const handlePayNow = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    e.stopPropagation();
     if (items.length === 0 || isPlacingOrder) return;
 
     if (!resolvedDeliveryAddress) {
@@ -1025,7 +1026,14 @@ export function CustomerForm({
 
             {/* Discount Code */}
             <div>
-              <div className="flex gap-2.5">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleApplyPromo();
+                }}
+                className="flex gap-2.5"
+              >
                 <input
                   type="text"
                   value={discountCodeInput}
@@ -1035,14 +1043,13 @@ export function CustomerForm({
                   className="h-11 flex-1 rounded-md border border-neutral-300 bg-white px-3.5 text-sm text-neutral-900 outline-none focus:border-[#1773B0]"
                 />
                 <button
-                  type="button"
-                  onClick={handleApplyPromo}
+                  type="submit"
                   disabled={!discountCodeInput.trim()}
                   className="rounded-md border border-neutral-300 bg-[#EDEDED] px-4 text-xs font-semibold text-neutral-600 transition-colors enabled:hover:bg-neutral-200 enabled:text-neutral-900 disabled:opacity-60"
                 >
                   Apply
                 </button>
-              </div>
+              </form>
               {promoFeedback && (
                 <p className="mt-1.5 text-xs font-medium text-[#159D63]">
                   {promoFeedback}
