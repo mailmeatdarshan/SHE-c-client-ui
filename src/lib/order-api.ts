@@ -176,4 +176,23 @@ export async function createOrder(
   return data.order;
 }
 
+export interface VerifyCouponResponse {
+  valid: boolean;
+  code: string;
+  title: string;
+  discount: number;
+  validUpto: string;
+}
+
+/** Verify a promotional coupon code against order-service. */
+export async function verifyCoupon(
+  code: string
+): Promise<VerifyCouponResponse> {
+  return await orderFetch<VerifyCouponResponse>("/coupons/verify", {
+    method: "POST",
+    body: JSON.stringify({ code: code.trim() }),
+  });
+}
+
+
 

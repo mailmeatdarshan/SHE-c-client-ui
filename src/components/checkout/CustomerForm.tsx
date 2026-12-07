@@ -22,6 +22,7 @@ import { useCart } from "@/context/cart-context";
 import { FEATURED_PRODUCTS } from "@/data/catalog";
 import {
   createOrder,
+  verifyCoupon,
   type CreatedOrder,
   type OrderCustomer,
 } from "@/lib/order-api";
@@ -152,6 +153,11 @@ export function CustomerForm({
     mutationFn: createOrder,
   });
 
+  const { mutateAsync: validateCouponCode, isPending: isApplyingPromo } =
+    useMutation({
+      mutationFn: verifyCoupon,
+    });
+
   const selectedSavedAddress =
     selectedAddressOption !== "custom"
       ? customer.addresses[selectedAddressOption] ?? null
@@ -178,22 +184,31 @@ export function CustomerForm({
     return catalogProducts.filter((p) => !cartIds.has(p.id)).slice(0, 2);
   }, [catalogProducts, items]);
 
-  const handleApplyPromo = () => {
+  const handleApplyPromo = async () => {
     const code = discountCodeInput.trim().toUpperCase();
-    if (!code) return;
-    if (code === "SHE10" || code === "BULK15") {
-      setAppliedPromoCode(code);
-      setPromoDiscountPercent(code === "SHE10" ? 10 : 15);
+    if (!code || isApplyingPromo) return;
+
+    try {
+      const coupon = await validateCouponCode(code);
+      setAppliedPromoCode(coupon.code);
+      setPromoDiscountPercent(coupon.discount);
       setPromoFeedbackTone("success");
-      setPromoFeedback(
-        code === "SHE10" ? "10% trade code applied" : "15% bulk code applied"
-      );
-    } else {
+      setPromoFeedback(`${coupon.code} applied (${coupon.discount}% off)`);
+    } catch (err) {
       setAppliedPromoCode(null);
       setPromoDiscountPercent(0);
       setPromoFeedbackTone("error");
-      setPromoFeedback("Try code SHE10 or BULK15");
+      setPromoFeedback(
+        err instanceof Error ? err.message : "Invalid or expired coupon code"
+      );
     }
+  };
+
+  const handleRemovePromo = () => {
+    setAppliedPromoCode(null);
+    setPromoDiscountPercent(0);
+    setDiscountCodeInput("");
+    setPromoFeedback(null);
   };
 
   const handleAddUpsell = (product: ProductItem) => {
@@ -981,6 +996,8 @@ export function CustomerForm({
           discountCodeInput={discountCodeInput}
           onDiscountCodeChange={setDiscountCodeInput}
           onApplyPromo={handleApplyPromo}
+          onRemovePromo={handleRemovePromo}
+          isApplyingPromo={isApplyingPromo}
           appliedPromoCode={appliedPromoCode}
           promoFeedback={promoFeedback}
           promoFeedbackTone={promoFeedbackTone}
