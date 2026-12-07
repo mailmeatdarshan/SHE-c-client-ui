@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { useCart } from "@/context/cart-context";
 
@@ -182,13 +183,13 @@ export function CartDrawer() {
               >
                 Clear
               </button>
-              <button
-                type="button"
+              <Link
+                href="/checkout"
                 onClick={closeCart}
-                className="flex-1 rounded-full bg-[#1C1D1F] px-6 py-3 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-black"
+                className="flex flex-1 items-center justify-center rounded-full bg-[#1C1D1F] px-6 py-3 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-black"
               >
-                Request Dispatch Quote
-              </button>
+                Proceed to Checkout
+              </Link>
             </div>
           </div>
         )}

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
 import {
   AUTH_INPUT_CLASS,
@@ -16,6 +16,13 @@ import { useLoginMutation } from "@/lib/store/services/authApi";
 
 export function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const rawReturnTo = searchParams.get("returnTo");
+  const returnTo =
+    rawReturnTo && rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//")
+      ? rawReturnTo
+      : null;
+
   const [login, { isLoading }] = useLoginMutation();
   const currentUser = useAppSelector(selectCurrentUser);
 
@@ -28,9 +35,9 @@ export function LoginForm() {
 
   useEffect(() => {
     if (currentUser && !isRedirecting) {
-      router.replace("/account");
+      router.replace(returnTo ?? "/account");
     }
-  }, [currentUser, isRedirecting, router]);
+  }, [currentUser, isRedirecting, returnTo, router]);
 
   const isSubmitting = isLoading || isRedirecting;
 
@@ -49,7 +56,7 @@ export function LoginForm() {
 
       setIsRedirecting(true);
       setStatusMessage("Signed in successfully. Redirecting...");
-      router.push("/");
+      router.push(returnTo ?? "/");
       router.refresh();
     } catch (err) {
       setIsRedirecting(false);
@@ -176,7 +183,11 @@ export function LoginForm() {
 
       <div className="mt-6 flex flex-col items-center space-y-3.5 text-xs text-neutral-700">
         <Link
-          href="/account/register"
+          href={
+            returnTo
+              ? `/account/register?returnTo=${encodeURIComponent(returnTo)}`
+              : "/account/register"
+          }
           className="underline underline-offset-4 transition-colors hover:text-black"
         >
           Create Account

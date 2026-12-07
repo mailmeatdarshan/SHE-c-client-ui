@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
 import {
   AUTH_INPUT_CLASS,
@@ -16,6 +16,13 @@ import { useRegisterMutation } from "@/lib/store/services/authApi";
 
 export function SignupForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const rawReturnTo = searchParams.get("returnTo");
+  const returnTo =
+    rawReturnTo && rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//")
+      ? rawReturnTo
+      : null;
+
   const [registerUser, { isLoading }] = useRegisterMutation();
   const currentUser = useAppSelector(selectCurrentUser);
 
@@ -31,9 +38,9 @@ export function SignupForm() {
 
   useEffect(() => {
     if (currentUser && !isRedirecting) {
-      router.replace("/account");
+      router.replace(returnTo ?? "/account");
     }
-  }, [currentUser, isRedirecting, router]);
+  }, [currentUser, isRedirecting, returnTo, router]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -66,7 +73,7 @@ export function SignupForm() {
 
       setIsRedirecting(true);
       setStatusMessage("Account created! Signing you in...");
-      router.push("/");
+      router.push(returnTo ?? "/");
       router.refresh();
     } catch (err) {
       setIsRedirecting(false);
@@ -166,7 +173,11 @@ export function SignupForm() {
 
       <div className="mt-6 flex flex-col items-center space-y-3.5 text-xs text-neutral-700">
         <Link
-          href="/account/login"
+          href={
+            returnTo
+              ? `/account/login?returnTo=${encodeURIComponent(returnTo)}`
+              : "/account/login"
+          }
           className="underline underline-offset-4 transition-colors hover:text-black"
         >
           Already have an account? Sign In

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { SignupForm } from "@/components/auth/SignupForm";
 
 export const metadata: Metadata = {
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function RegisterPage() {
-  return <SignupForm />;
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-white" />}>
+      <SignupForm />
+    </Suspense>
+  );
 }
