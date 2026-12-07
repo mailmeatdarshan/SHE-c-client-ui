@@ -10,6 +10,7 @@ import {
   HelpCircle,
   Loader2,
   Lock,
+  MapPin,
   Search,
   ShoppingBag,
   Star,
@@ -77,10 +78,15 @@ export function CustomerForm({
   const { data: rtkProductsData } = useGetProductsQuery({ limit: 20 });
   const catalogProducts = rtkProductsData?.items ?? FEATURED_PRODUCTS;
 
-  const initialAddress =
-    customer.addresses.find((entry) => entry.isDefault)?.text ??
-    customer.addresses[0]?.text ??
-    "";
+  const defaultAddressIdx = customer.addresses.findIndex(
+    (entry) => entry.isDefault
+  );
+  const initialSelectedAddress: number | "custom" =
+    customer.addresses.length > 0
+      ? defaultAddressIdx >= 0
+        ? defaultAddressIdx
+        : 0
+      : "custom";
 
   // Contact & Delivery state initialized directly from order-service customer
   const [email, setEmail] = useState(customer.email);
@@ -88,8 +94,11 @@ export function CustomerForm({
   const [country, setCountry] = useState("India");
   const [firstName, setFirstName] = useState(customer.firstName);
   const [lastName, setLastName] = useState(customer.lastName);
+  const [selectedAddressOption, setSelectedAddressOption] = useState<
+    number | "custom"
+  >(initialSelectedAddress);
   const [company, setCompany] = useState("");
-  const [address, setAddress] = useState(initialAddress);
+  const [address, setAddress] = useState("");
   const [apartment, setApartment] = useState("");
   const [city, setCity] = useState("");
   const [regionState, setRegionState] = useState("");
@@ -127,9 +136,14 @@ export function CustomerForm({
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [orderReference, setOrderReference] = useState<string | null>(null);
 
-  const hasAddress = Boolean(
-    address.trim() && city.trim() && postalCode.trim()
-  );
+  const selectedSavedAddress =
+    selectedAddressOption !== "custom"
+      ? customer.addresses[selectedAddressOption] ?? null
+      : null;
+
+  const hasAddress = selectedSavedAddress
+    ? Boolean(selectedSavedAddress.text.trim())
+    : Boolean(address.trim() && city.trim() && postalCode.trim());
 
   const shippingCost = useMemo(() => {
     if (!hasAddress) return 0;
@@ -243,9 +257,16 @@ export function CustomerForm({
               {company ? `, ${company}` : ""}
             </p>
             <p>
-              {address}
-              {apartment ? `, ${apartment}` : ""}, {city}
-              {regionState ? `, ${regionState}` : ""} {postalCode}, {country}
+              {selectedSavedAddress ? (
+                selectedSavedAddress.text
+              ) : (
+                <>
+                  {address}
+                  {apartment ? `, ${apartment}` : ""}, {city}
+                  {regionState ? `, ${regionState}` : ""} {postalCode},{" "}
+                  {country}
+                </>
+              )}
             </p>
           </div>
           <div className="mt-8 flex justify-center gap-3">
@@ -434,74 +455,158 @@ export function CustomerForm({
                   className="h-11 w-full rounded-md border border-neutral-300 bg-white px-3.5 text-sm text-neutral-900 outline-none focus:border-[#1773B0] focus:ring-1 focus:ring-[#1773B0]"
                 />
 
-                {/* Address */}
-                <div className="relative">
-                  <input
-                    type="text"
-                    required
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Address"
-                    aria-label="Address"
-                    className="h-11 w-full rounded-md border border-neutral-300 bg-white px-3.5 pr-9 text-sm text-neutral-900 outline-none focus:border-[#1773B0] focus:ring-1 focus:ring-[#1773B0]"
-                  />
-                  <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                </div>
-
-                {/* Apartment */}
-                <input
-                  type="text"
-                  value={apartment}
-                  onChange={(e) => setApartment(e.target.value)}
-                  placeholder="Apartment, suite, etc. (optional)"
-                  aria-label="Apartment, suite, etc. (optional)"
-                  className="h-11 w-full rounded-md border border-neutral-300 bg-white px-3.5 text-sm text-neutral-900 outline-none focus:border-[#1773B0] focus:ring-1 focus:ring-[#1773B0]"
-                />
-
-                {/* City / State / PIN */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <input
-                    type="text"
-                    required
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    placeholder="City"
-                    aria-label="City"
-                    className="h-11 w-full rounded-md border border-neutral-300 bg-white px-3.5 text-sm text-neutral-900 outline-none focus:border-[#1773B0] focus:ring-1 focus:ring-[#1773B0]"
-                  />
-
-                  <div className="relative">
-                    <select
-                      required
-                      aria-label="State"
-                      value={regionState}
-                      onChange={(e) => setRegionState(e.target.value)}
-                      className={`h-11 w-full appearance-none rounded-md border border-neutral-300 bg-white px-3.5 pr-8 text-sm outline-none focus:border-[#1773B0] focus:ring-1 focus:ring-[#1773B0] ${
-                        regionState ? "text-neutral-900" : "text-neutral-500"
-                      }`}
-                    >
-                      <option value="" disabled>
-                        State
-                      </option>
-                      {availableStates.map((st) => (
-                        <option key={st} value={st} className="text-neutral-900">
-                          {st}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-neutral-500" />
+                {/* Saved Addresses from order-service */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-neutral-700">
+                      Saved addresses ({customer.addresses.length})
+                    </span>
                   </div>
 
-                  <input
-                    type="text"
-                    required
-                    value={postalCode}
-                    onChange={(e) => setPostalCode(e.target.value)}
-                    placeholder={country === "India" ? "PIN code" : "ZIP code"}
-                    aria-label={country === "India" ? "PIN code" : "ZIP code"}
-                    className="h-11 w-full rounded-md border border-neutral-300 bg-white px-3.5 text-sm text-neutral-900 outline-none focus:border-[#1773B0] focus:ring-1 focus:ring-[#1773B0]"
-                  />
+                  {customer.addresses.length === 0 ? (
+                    <div className="rounded-md border border-dashed border-neutral-300 bg-neutral-50 px-3.5 py-3 text-xs text-neutral-600">
+                      No saved addresses on your profile yet. Enter a delivery
+                      address below.
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {customer.addresses.map((addr, idx) => {
+                        const isSelected = selectedAddressOption === idx;
+                        return (
+                          <label
+                            key={`${idx}-${addr.text}`}
+                            className={`flex cursor-pointer items-start justify-between gap-3 rounded-md border p-3.5 text-xs transition-colors ${
+                              isSelected
+                                ? "border-[#1773B0] bg-[#F4F8FC]"
+                                : "border-neutral-300 bg-white hover:bg-neutral-50"
+                            }`}
+                          >
+                            <span className="flex items-start gap-2.5">
+                              <input
+                                type="radio"
+                                name="savedAddress"
+                                checked={isSelected}
+                                onChange={() => setSelectedAddressOption(idx)}
+                                className="mt-0.5 accent-[#1773B0]"
+                              />
+                              <span className="flex items-start gap-1.5 text-neutral-900">
+                                <MapPin className="mt-0.5 size-3.5 shrink-0 text-[#1773B0]" />
+                                <span className="font-medium leading-relaxed">
+                                  {addr.text}
+                                </span>
+                              </span>
+                            </span>
+                            {addr.isDefault && (
+                              <span className="shrink-0 rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-[#159D63]">
+                                Default
+                              </span>
+                            )}
+                          </label>
+                        );
+                      })}
+
+                      <label
+                        className={`flex cursor-pointer items-center gap-2.5 rounded-md border p-3 text-xs transition-colors ${
+                          selectedAddressOption === "custom"
+                            ? "border-[#1773B0] bg-[#F4F8FC]"
+                            : "border-neutral-300 bg-white hover:bg-neutral-50"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="savedAddress"
+                          checked={selectedAddressOption === "custom"}
+                          onChange={() => setSelectedAddressOption("custom")}
+                          className="accent-[#1773B0]"
+                        />
+                        <span className="font-medium text-neutral-800">
+                          Deliver to a different address
+                        </span>
+                      </label>
+                    </div>
+                  )}
                 </div>
+
+                {selectedAddressOption === "custom" && (
+                  <>
+                    {/* Address */}
+                    <div className="relative">
+                      <input
+                        type="text"
+                        required
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        placeholder="Address"
+                        aria-label="Address"
+                        className="h-11 w-full rounded-md border border-neutral-300 bg-white px-3.5 pr-9 text-sm text-neutral-900 outline-none focus:border-[#1773B0] focus:ring-1 focus:ring-[#1773B0]"
+                      />
+                      <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
+                    </div>
+
+                    {/* Apartment */}
+                    <input
+                      type="text"
+                      value={apartment}
+                      onChange={(e) => setApartment(e.target.value)}
+                      placeholder="Apartment, suite, etc. (optional)"
+                      aria-label="Apartment, suite, etc. (optional)"
+                      className="h-11 w-full rounded-md border border-neutral-300 bg-white px-3.5 text-sm text-neutral-900 outline-none focus:border-[#1773B0] focus:ring-1 focus:ring-[#1773B0]"
+                    />
+
+                    {/* City / State / PIN */}
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <input
+                        type="text"
+                        required
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                        placeholder="City"
+                        aria-label="City"
+                        className="h-11 w-full rounded-md border border-neutral-300 bg-white px-3.5 text-sm text-neutral-900 outline-none focus:border-[#1773B0] focus:ring-1 focus:ring-[#1773B0]"
+                      />
+
+                      <div className="relative">
+                        <select
+                          required
+                          aria-label="State"
+                          value={regionState}
+                          onChange={(e) => setRegionState(e.target.value)}
+                          className={`h-11 w-full appearance-none rounded-md border border-neutral-300 bg-white px-3.5 pr-8 text-sm outline-none focus:border-[#1773B0] focus:ring-1 focus:ring-[#1773B0] ${
+                            regionState ? "text-neutral-900" : "text-neutral-500"
+                          }`}
+                        >
+                          <option value="" disabled>
+                            State
+                          </option>
+                          {availableStates.map((st) => (
+                            <option
+                              key={st}
+                              value={st}
+                              className="text-neutral-900"
+                            >
+                              {st}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-neutral-500" />
+                      </div>
+
+                      <input
+                        type="text"
+                        required
+                        value={postalCode}
+                        onChange={(e) => setPostalCode(e.target.value)}
+                        placeholder={
+                          country === "India" ? "PIN code" : "ZIP code"
+                        }
+                        aria-label={
+                          country === "India" ? "PIN code" : "ZIP code"
+                        }
+                        className="h-11 w-full rounded-md border border-neutral-300 bg-white px-3.5 text-sm text-neutral-900 outline-none focus:border-[#1773B0] focus:ring-1 focus:ring-[#1773B0]"
+                      />
+                    </div>
+                  </>
+                )}
 
                 {/* Phone */}
                 <div className="relative">
