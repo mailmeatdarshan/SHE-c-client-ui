@@ -4,6 +4,7 @@ import { Geist_Mono, Outfit } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import StoreProvider from "@/app/StoreProvider";
+import QueryProvider from "@/app/QueryProvider";
 import { SessionHydrator } from "@/components/auth/SessionHydrator";
 import { CartDrawer } from "@/components/layout/CartDrawer";
 import { SearchModal } from "@/components/layout/SearchModal";
@@ -43,10 +44,12 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-white text-neutral-950">
         <Suspense fallback={<div className="min-h-screen bg-white" />}>
           <StoreProvider>
-            <SessionHydrator />
-            {children}
-            <CartDrawer />
-            <SearchModal />
+            <QueryProvider>
+              <SessionHydrator />
+              {children}
+              <CartDrawer />
+              <SearchModal />
+            </QueryProvider>
           </StoreProvider>
         </Suspense>
       </body>

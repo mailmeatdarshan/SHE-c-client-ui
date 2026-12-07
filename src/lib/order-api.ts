@@ -1,0 +1,99 @@
+import { BACKEND_API_URL } from "@/lib/catalog-api";
+
+export const ORDER_API_BASE_URL = `${BACKEND_API_URL}/api/order`;
+
+export interface OrderCustomerAddress {
+  text: string;
+  isDefault: boolean;
+}
+
+export interface OrderCustomer {
+  _id: string;
+  userId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  addresses: OrderCustomerAddress[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+interface GetCustomerResponse {
+  success: boolean;
+  customer: OrderCustomer;
+}
+
+let pendingRefresh: Promise<boolean> | null = null;
+
+async function refreshAuthSession(): Promise<boolean> {
+  if (!pendingRefresh) {
+    pendingRefresh = (async () => {
+      try {
+        const res = await fetch(`${BACKEND_API_URL}/api/auth/auth/refresh`, {
+          method: "POST",
+          credentials: "include",
+        });
+        return res.ok;
+      } catch {
+        return false;
+      } finally {
+        pendingRefresh = null;
+      }
+    })();
+  }
+  return pendingRefresh;
+}
+
+async function parseErrorMessage(res: Response): Promise<string> {
+  try {
+    const payload = (await res.json()) as {
+      errors?: Array<{ msg?: string }>;
+      message?: string;
+    };
+    return (
+      payload.errors?.[0]?.msg ||
+      payload.message ||
+      `Request failed with status ${res.status}`
+    );
+  } catch {
+    return `Request failed with status ${res.status}`;
+  }
+}
+
+export async function orderFetch<T>(
+  path: string,
+  init: RequestInit = {}
+): Promise<T> {
+  const execute = () =>
+    fetch(`${ORDER_API_BASE_URL}${path}`, {
+      ...init,
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        ...(init.headers ?? {}),
+      },
+    });
+
+  let res = await execute();
+
+  if (res.status === 401) {
+    const refreshed = await refreshAuthSession();
+    if (refreshed) {
+      res = await execute();
+    }
+  }
+
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+
+  return (await res.json()) as T;
+}
+
+/** Fetch or lazily provision the logged-in customer profile from order-service. */
+export async function fetchOrderCustomer(): Promise<OrderCustomer> {
+  const data = await orderFetch<GetCustomerResponse>("/customer", {
+    method: "GET",
+  });
+  return data.customer;
+}
