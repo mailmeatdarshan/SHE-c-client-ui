@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
@@ -145,12 +145,21 @@ export function CustomerForm({
     Record<string, string>
   >({});
 
-  // Order submission state
+  // Order submission state & per-payload idempotency key tracking
   const [placedOrder, setPlacedOrder] = useState<CreatedOrder | null>(null);
   const [orderFormError, setOrderFormError] = useState<string | null>(null);
+  const idempotencyRef = useRef<{ signature: string; key: string } | null>(
+    null
+  );
 
   const { mutateAsync: submitOrder, isPending: isPlacingOrder } = useMutation({
-    mutationFn: createOrder,
+    mutationFn: ({
+      payload,
+      idempotencyKey,
+    }: {
+      payload: Parameters<typeof createOrder>[0];
+      idempotencyKey: string;
+    }) => createOrder(payload, idempotencyKey),
   });
 
   const { mutateAsync: validateCouponCode, isPending: isApplyingPromo } =
@@ -246,24 +255,41 @@ export function CustomerForm({
     }
 
     setOrderFormError(null);
+    const payload = {
+      customerId: customer._id,
+      address: resolvedDeliveryAddress,
+      paymentMode: paymentMethod,
+      shippingMethod: shippingOption,
+      couponCode: appliedPromoCode ?? undefined,
+      discountTotal: orderSummary.totalDiscount,
+      taxes: orderSummary.taxAmount,
+      cart: items.map(({ product, quantity }) => ({
+        productId: product.id,
+        name: product.name,
+        packSize: product.packSize,
+        image: product.image,
+        price: product.price,
+        quantity,
+      })),
+    };
+
+    const payloadSignature = JSON.stringify(payload);
+    if (
+      !idempotencyRef.current ||
+      idempotencyRef.current.signature !== payloadSignature
+    ) {
+      idempotencyRef.current = {
+        signature: payloadSignature,
+        key: crypto.randomUUID(),
+      };
+    }
+
     try {
       const order = await submitOrder({
-        customerId: customer._id,
-        address: resolvedDeliveryAddress,
-        paymentMode: paymentMethod,
-        shippingMethod: shippingOption,
-        couponCode: appliedPromoCode ?? undefined,
-        discountTotal: orderSummary.totalDiscount,
-        taxes: orderSummary.taxAmount,
-        cart: items.map(({ product, quantity }) => ({
-          productId: product.id,
-          name: product.name,
-          packSize: product.packSize,
-          image: product.image,
-          price: product.price,
-          quantity,
-        })),
+        payload,
+        idempotencyKey: idempotencyRef.current.key,
       });
+      idempotencyRef.current = null;
       setPlacedOrder(order);
       clearCart();
     } catch (err) {

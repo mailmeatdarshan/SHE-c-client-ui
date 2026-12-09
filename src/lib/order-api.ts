@@ -165,12 +165,14 @@ interface CreateOrderResponse {
   order: CreatedOrder;
 }
 
-/** Place a new customer order through order-service. */
+/** Place a new customer order through order-service with idempotency protection. */
 export async function createOrder(
-  payload: CreateOrderInput
+  payload: CreateOrderInput,
+  idempotencyKey?: string
 ): Promise<CreatedOrder> {
   const data = await orderFetch<CreateOrderResponse>("/orders", {
     method: "POST",
+    headers: idempotencyKey ? { "idempotency-key": idempotencyKey } : undefined,
     body: JSON.stringify(payload),
   });
   return data.order;
