@@ -156,11 +156,42 @@ export interface CreatedOrder {
   taxes: number;
   total: number;
   paymentStatus: string;
+  paymentId?: string | null;
+  paymentTransactionId?: string | null;
   orderStatus: string;
   createdAt?: string;
 }
 
+export interface OrderPaymentSession {
+  id: string;
+  keyId?: string;
+  amount?: number;
+  currency?: string;
+  paymentUrl?: string | null;
+  paymentStatus: "no_payment_required" | "paid" | "unpaid";
+}
+
+export interface CreateOrderResult {
+  order: CreatedOrder;
+  paymentSession: OrderPaymentSession | null;
+  paymentUrl: string | null;
+}
+
 interface CreateOrderResponse {
+  success: boolean;
+  order: CreatedOrder;
+  paymentSession?: OrderPaymentSession | null;
+  paymentUrl?: string | null;
+}
+
+export interface VerifyOrderPaymentInput {
+  orderId: string;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
+}
+
+interface VerifyOrderPaymentResponse {
   success: boolean;
   order: CreatedOrder;
 }
@@ -169,10 +200,25 @@ interface CreateOrderResponse {
 export async function createOrder(
   payload: CreateOrderInput,
   idempotencyKey?: string
-): Promise<CreatedOrder> {
+): Promise<CreateOrderResult> {
   const data = await orderFetch<CreateOrderResponse>("/orders", {
     method: "POST",
     headers: idempotencyKey ? { "idempotency-key": idempotencyKey } : undefined,
+    body: JSON.stringify(payload),
+  });
+  return {
+    order: data.order,
+    paymentSession: data.paymentSession ?? null,
+    paymentUrl: data.paymentUrl ?? null,
+  };
+}
+
+/** Verify a Razorpay Standard Checkout payment server-side and mark the order paid. */
+export async function verifyOrderPayment(
+  payload: VerifyOrderPaymentInput
+): Promise<CreatedOrder> {
+  const data = await orderFetch<VerifyOrderPaymentResponse>("/orders/verify-payment", {
+    method: "POST",
     body: JSON.stringify(payload),
   });
   return data.order;

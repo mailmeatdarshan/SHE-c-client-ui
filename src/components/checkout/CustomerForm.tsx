@@ -1,6 +1,12 @@
 "use client";
 
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
@@ -23,10 +29,12 @@ import { FEATURED_PRODUCTS } from "@/data/catalog";
 import {
   createOrder,
   verifyCoupon,
+  verifyOrderPayment,
   type CreatedOrder,
   type OrderCustomer,
 } from "@/lib/order-api";
 import { calculateOrderSummary } from "@/lib/order-summary";
+import { loadRazorpayCheckoutScript } from "@/lib/razorpay";
 import { useLogoutMutation } from "@/lib/store/services/authApi";
 import { useGetProductsQuery } from "@/lib/store/services/catalogApi";
 import type { ProductItem } from "@/types/store";
@@ -60,6 +68,39 @@ type PaymentMethodId =
   | "paypal"
   | "afterpay"
   | "cod";
+
+type CheckoutPaymentStage =
+  | "idle"
+  | "creating_order"
+  | "opening_gateway"
+  | "awaiting_payment"
+  | "verifying_payment";
+
+const PAYMENT_STAGE_UI: Record<
+  Exclude<CheckoutPaymentStage, "idle">,
+  { buttonLabel: string; overlayTitle: string; overlaySubtitle: string }
+> = {
+  creating_order: {
+    buttonLabel: "Creating your order...",
+    overlayTitle: "Preparing your order",
+    overlaySubtitle: "Securing order totals and payment session...",
+  },
+  opening_gateway: {
+    buttonLabel: "Opening Razorpay...",
+    overlayTitle: "Launching Razorpay Checkout",
+    overlaySubtitle: "Please wait a moment while the secure modal opens...",
+  },
+  awaiting_payment: {
+    buttonLabel: "Waiting for Razorpay...",
+    overlayTitle: "Complete payment in Razorpay",
+    overlaySubtitle: "Finish your payment in the Razorpay popup window.",
+  },
+  verifying_payment: {
+    buttonLabel: "Verifying payment...",
+    overlayTitle: "Confirming your payment",
+    overlaySubtitle: "Verifying Razorpay signature and updating your order...",
+  },
+};
 
 export interface CustomerFormProps {
   customer: OrderCustomer;
@@ -96,7 +137,6 @@ export function CustomerForm({
         : 0
       : "custom";
 
-  // Contact & Delivery state initialized directly from order-service customer
   const [email, setEmail] = useState(customer.email);
   const [marketingOptIn, setMarketingOptIn] = useState(true);
   const [country, setCountry] = useState("India");
@@ -128,12 +168,6 @@ export function CustomerForm({
 
   // Payment
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>("card");
-  const [cardNumber, setCardNumber] = useState("");
-  const [expiry, setExpiry] = useState("");
-  const [securityCode, setSecurityCode] = useState("");
-  const [nameOnCard, setNameOnCard] = useState(
-    `${customer.firstName} ${customer.lastName}`.trim()
-  );
   const [sameAsShipping, setSameAsShipping] = useState(true);
   const [saveInfoOptOut, setSaveInfoOptOut] = useState(false);
 
@@ -145,12 +179,32 @@ export function CustomerForm({
     Record<string, string>
   >({});
 
-  // Order submission state & per-payload idempotency key tracking
+  // Order submission & Razorpay checkout state
   const [placedOrder, setPlacedOrder] = useState<CreatedOrder | null>(null);
   const [orderFormError, setOrderFormError] = useState<string | null>(null);
+  const [paymentStage, setPaymentStage] =
+    useState<CheckoutPaymentStage>("idle");
+  const gatewayOverlayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
   const idempotencyRef = useRef<{ signature: string; key: string } | null>(
     null
   );
+
+  const clearGatewayOverlayTimer = () => {
+    if (gatewayOverlayTimerRef.current) {
+      clearTimeout(gatewayOverlayTimerRef.current);
+      gatewayOverlayTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    if (paymentMethod !== "cod") {
+      void loadRazorpayCheckoutScript();
+    }
+  }, [paymentMethod]);
+
+  useEffect(() => clearGatewayOverlayTimer, []);
 
   const { mutateAsync: submitOrder, isPending: isPlacingOrder } = useMutation({
     mutationFn: ({
@@ -247,7 +301,7 @@ export function CustomerForm({
   const handlePayNow = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     e.stopPropagation();
-    if (items.length === 0 || isPlacingOrder) return;
+    if (items.length === 0 || isPlacingOrder || paymentStage !== "idle") return;
 
     if (!resolvedDeliveryAddress) {
       setOrderFormError("Please select or enter a delivery address.");
@@ -255,6 +309,7 @@ export function CustomerForm({
     }
 
     setOrderFormError(null);
+    setPaymentStage("creating_order");
     const payload = {
       customerId: customer._id,
       address: resolvedDeliveryAddress,
@@ -284,15 +339,119 @@ export function CustomerForm({
       };
     }
 
+    // Preload Razorpay script concurrently with backend order creation to eliminate delay
+    const scriptPromise =
+      paymentMethod !== "cod"
+        ? loadRazorpayCheckoutScript()
+        : Promise.resolve(false);
+
     try {
-      const order = await submitOrder({
+      const { order, paymentSession } = await submitOrder({
         payload,
         idempotencyKey: idempotencyRef.current.key,
       });
-      idempotencyRef.current = null;
-      setPlacedOrder(order);
-      clearCart();
+
+      if (paymentMethod === "cod" || !paymentSession) {
+        idempotencyRef.current = null;
+        setPaymentStage("idle");
+        setPlacedOrder(order);
+        clearCart();
+        return;
+      }
+
+      if (!paymentSession.keyId || !paymentSession.id) {
+        setPaymentStage("idle");
+        setOrderFormError(
+          "Payment gateway configuration is incomplete. Please contact support."
+        );
+        return;
+      }
+
+      setPaymentStage("opening_gateway");
+      const sdkLoaded = await scriptPromise;
+      if (!sdkLoaded || !window.Razorpay) {
+        setPaymentStage("idle");
+        setOrderFormError(
+          "Unable to load Razorpay Checkout. Check your internet connection and try again."
+        );
+        return;
+      }
+
+      const fullName = `${firstName} ${lastName}`.trim();
+      const amountInPaise =
+        paymentSession.amount ?? Math.round(order.total * 100);
+
+      const rzp = new window.Razorpay({
+        key: paymentSession.keyId,
+        amount: amountInPaise,
+        currency: paymentSession.currency ?? "INR",
+        name: "Shri Hari Enterprises",
+        description: `Order ${order._id}`,
+        order_id: paymentSession.id,
+        prefill: {
+          name: fullName || undefined,
+          email: email || undefined,
+          contact: phone.trim() || undefined,
+        },
+        notes: {
+          orderId: order._id,
+        },
+        theme: {
+          color: "#1773B0",
+        },
+        modal: {
+          ondismiss: () => {
+            clearGatewayOverlayTimer();
+            setPaymentStage("idle");
+            setOrderFormError(
+              "Payment popup was closed before completion. Click Pay now to retry."
+            );
+          },
+        },
+        handler: async (response) => {
+          clearGatewayOverlayTimer();
+          setPaymentStage("verifying_payment");
+          try {
+            const verifiedOrder = await verifyOrderPayment({
+              orderId: order._id,
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature,
+            });
+            idempotencyRef.current = null;
+            setPlacedOrder(verifiedOrder);
+            clearCart();
+          } catch (verifyErr) {
+            setOrderFormError(
+              verifyErr instanceof Error
+                ? verifyErr.message
+                : "Payment verification failed. Please contact support with your payment reference."
+            );
+          } finally {
+            setPaymentStage("idle");
+          }
+        },
+      });
+
+      rzp.on("payment.failed", (failure) => {
+        clearGatewayOverlayTimer();
+        setPaymentStage("idle");
+        setOrderFormError(
+          failure.error?.description ??
+            "Payment failed in Razorpay Checkout. Please try again."
+        );
+      });
+
+      rzp.open();
+      clearGatewayOverlayTimer();
+      gatewayOverlayTimerRef.current = setTimeout(() => {
+        setPaymentStage((curr) =>
+          curr === "opening_gateway" ? "awaiting_payment" : curr
+        );
+      }, 350);
     } catch (err) {
+      clearGatewayOverlayTimer();
+      setPaymentStage("idle");
       setOrderFormError(
         err instanceof Error
           ? err.message
@@ -306,7 +465,6 @@ export function CustomerForm({
     try {
       await logout().unwrap();
     } catch {
-      // Auth state clears even if session already expired
     } finally {
       router.replace(loginRedirectUrl);
       router.refresh();
@@ -358,6 +516,12 @@ export function CustomerForm({
               {company ? `, ${company}` : ""}
             </p>
             <p>{placedOrder.address}</p>
+            <p>
+              <strong>Payment status:</strong> {placedOrder.paymentStatus}
+              {placedOrder.paymentTransactionId
+                ? ` · Ref: ${placedOrder.paymentTransactionId}`
+                : ""}
+            </p>
           </div>
           <div className="mt-8 flex justify-center gap-3">
             <button
@@ -833,52 +997,21 @@ export function CustomerForm({
 
                   {paymentMethod === "card" && (
                     <div className="space-y-3 border-t border-neutral-200 bg-[#F9FAFB] px-4 py-4">
-                      <div className="relative">
-                        <input
-                          type="text"
-                          required
-                          value={cardNumber}
-                          onChange={(e) => setCardNumber(e.target.value)}
-                          placeholder="Card number"
-                          aria-label="Card number"
-                          className="h-11 w-full rounded-md border border-neutral-300 bg-white px-3.5 pr-9 text-sm text-neutral-900 outline-none focus:border-[#1773B0] focus:ring-1 focus:ring-[#1773B0]"
-                        />
-                        <Lock className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <input
-                          type="text"
-                          required
-                          value={expiry}
-                          onChange={(e) => setExpiry(e.target.value)}
-                          placeholder="Expiration date (MM / YY)"
-                          aria-label="Expiration date (MM / YY)"
-                          className="h-11 w-full rounded-md border border-neutral-300 bg-white px-3.5 text-sm text-neutral-900 outline-none focus:border-[#1773B0] focus:ring-1 focus:ring-[#1773B0]"
-                        />
-                        <div className="relative">
-                          <input
-                            type="text"
-                            required
-                            value={securityCode}
-                            onChange={(e) => setSecurityCode(e.target.value)}
-                            placeholder="Security code"
-                            aria-label="Security code"
-                            className="h-11 w-full rounded-md border border-neutral-300 bg-white px-3.5 pr-9 text-sm text-neutral-900 outline-none focus:border-[#1773B0] focus:ring-1 focus:ring-[#1773B0]"
-                          />
-                          <HelpCircle className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
+                      <div className="flex items-start gap-2.5 rounded-md border border-neutral-200 bg-white p-3 text-xs text-neutral-700">
+                        <Lock className="mt-0.5 size-4 shrink-0 text-[#1773B0]" />
+                        <div>
+                          <p className="font-semibold text-neutral-900">
+                            Razorpay Standard Checkout
+                          </p>
+                          <p className="mt-0.5 text-neutral-500">
+                            After clicking &ldquo;Pay now&rdquo;, a secure
+                            Razorpay modal will open for Cards (Visa,
+                            Mastercard, Amex, RuPay), UPI, NetBanking, and
+                            Wallets. Card details are never stored on our
+                            servers.
+                          </p>
                         </div>
                       </div>
-
-                      <input
-                        type="text"
-                        required
-                        value={nameOnCard}
-                        onChange={(e) => setNameOnCard(e.target.value)}
-                        placeholder="Name on card"
-                        aria-label="Name on card"
-                        className="h-11 w-full rounded-md border border-neutral-300 bg-white px-3.5 text-sm text-neutral-900 outline-none focus:border-[#1773B0] focus:ring-1 focus:ring-[#1773B0]"
-                      />
 
                       <label className="flex cursor-pointer items-center gap-2.5 pt-1 text-xs text-neutral-700 select-none">
                         <input
@@ -996,13 +1129,21 @@ export function CustomerForm({
 
               <button
                 type="submit"
-                disabled={items.length === 0 || isPlacingOrder}
+                disabled={
+                  items.length === 0 || isPlacingOrder || paymentStage !== "idle"
+                }
+                aria-busy={isPlacingOrder || paymentStage !== "idle"}
                 className="flex w-full items-center justify-center gap-2 rounded-md bg-[#1773B0] py-4 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[#136094] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {isPlacingOrder ? (
+                {paymentStage !== "idle" ? (
                   <>
                     <Loader2 className="size-4 animate-spin" />
-                    <span>Processing order...</span>
+                    <span>{PAYMENT_STAGE_UI[paymentStage].buttonLabel}</span>
+                  </>
+                ) : isPlacingOrder ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" />
+                    <span>{PAYMENT_STAGE_UI.creating_order.buttonLabel}</span>
                   </>
                 ) : items.length === 0 ? (
                   <span>Your cart is empty</span>
@@ -1045,6 +1186,28 @@ export function CustomerForm({
           onAddUpsell={handleAddUpsell}
         />
       </div>
+
+      {(paymentStage === "creating_order" ||
+        paymentStage === "opening_gateway" ||
+        paymentStage === "verifying_payment") && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-white/80 px-4 backdrop-blur-xs"
+        >
+          <div className="flex w-full max-w-sm flex-col items-center rounded-2xl border border-neutral-200 bg-white p-6 text-center shadow-lg">
+            <div className="flex size-12 items-center justify-center rounded-full bg-[#EAF4FB] text-[#1773B0]">
+              <Loader2 className="size-6 animate-spin" />
+            </div>
+            <p className="mt-4 text-sm font-bold text-neutral-900">
+              {PAYMENT_STAGE_UI[paymentStage].overlayTitle}
+            </p>
+            <p className="mt-1 text-xs text-neutral-500">
+              {PAYMENT_STAGE_UI[paymentStage].overlaySubtitle}
+            </p>
+          </div>
+        </div>
+      )}
 
       <AddAddressModal
         isOpen={isAddAddressOpen}
