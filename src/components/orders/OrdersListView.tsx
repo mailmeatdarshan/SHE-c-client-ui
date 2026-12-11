@@ -20,6 +20,11 @@ import {
 } from "@/lib/auth-redirect";
 import { fetchMyOrders } from "@/lib/order-api";
 import {
+  formatInr,
+  formatOrderDate,
+  PAYMENT_STATUS_BADGE_CLASSES,
+} from "@/lib/order-display";
+import {
   selectCurrentUser,
   selectIsAuthInitialized,
 } from "@/lib/store/features/auth/authSlice";
@@ -27,23 +32,6 @@ import { useAppSelector } from "@/lib/store/hooks";
 import { useGetSelfQuery } from "@/lib/store/services/authApi";
 
 const PAGE_SIZE = 10;
-
-const PAYMENT_STATUS_BADGE: Record<string, string> = {
-  paid: "bg-emerald-50 text-[#159D63] border-emerald-200",
-  pending: "bg-amber-50 text-amber-700 border-amber-200",
-  failed: "bg-red-50 text-red-700 border-red-200",
-};
-
-function formatOrderDate(value?: string): string {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
 
 export function OrdersListView() {
   const router = useRouter();
@@ -191,8 +179,8 @@ export function OrdersListView() {
           <div className="mt-6 space-y-4">
             {orders.map((order) => {
               const badgeClasses =
-                PAYMENT_STATUS_BADGE[order.paymentStatus] ??
-                "bg-neutral-100 text-neutral-700 border-neutral-200";
+                PAYMENT_STATUS_BADGE_CLASSES[order.paymentStatus] ??
+                "border-neutral-200 bg-neutral-100 text-neutral-700";
               const totalUnits = order.cart.reduce(
                 (sum, item) => sum + item.quantity,
                 0
@@ -229,7 +217,7 @@ export function OrdersListView() {
                     </div>
 
                     <p className="text-base font-extrabold text-neutral-900">
-                      ₹{order.total.toLocaleString("en-IN")}
+                      {formatInr(order.total)}
                     </p>
                   </div>
 

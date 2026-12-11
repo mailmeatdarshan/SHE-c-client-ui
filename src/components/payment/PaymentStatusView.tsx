@@ -20,6 +20,12 @@ import {
 } from "@/lib/auth-redirect";
 import { fetchOrderById, type OrderDetails } from "@/lib/order-api";
 import {
+  extractOrderCustomerInfo,
+  formatInr,
+  ORDER_PAYMENT_MODE_LABELS,
+  ORDER_SHIPPING_METHOD_LABELS,
+} from "@/lib/order-display";
+import {
   selectCurrentUser,
   selectIsAuthInitialized,
 } from "@/lib/store/features/auth/authSlice";
@@ -27,20 +33,6 @@ import { useAppSelector } from "@/lib/store/hooks";
 import { useGetSelfQuery } from "@/lib/store/services/authApi";
 
 type PaymentOutcome = "success" | "failed" | "pending";
-
-const PAYMENT_MODE_LABELS: Record<OrderDetails["paymentMode"], string> = {
-  card: "Razorpay (Cards / UPI / NetBanking)",
-  shop_pay: "Razorpay (Shop Pay)",
-  apple_pay: "Razorpay (UPI / Instant Pay)",
-  paypal: "Razorpay (Online)",
-  afterpay: "Razorpay (NetBanking / NEFT)",
-  cod: "Pay on Delivery (COD)",
-};
-
-const SHIPPING_METHOD_LABELS: Record<OrderDetails["shippingMethod"], string> = {
-  standard: "Standard Trade Dispatch (3–5 business days)",
-  express: "Express Industrial Freight (1–2 business days)",
-};
 
 const OUTCOME_CONFIG: Record<
   PaymentOutcome,
@@ -89,10 +81,6 @@ function resolvePaymentOutcome(
   }
 
   return successParam === "true" ? "pending" : "failed";
-}
-
-function formatInr(amount: number): string {
-  return `₹${amount.toLocaleString("en-IN")}`;
 }
 
 function PaymentPageHeader() {
@@ -254,12 +242,10 @@ export function PaymentStatusView() {
 
   const outcome = resolvePaymentOutcome(order, successParam);
   const config = OUTCOME_CONFIG[outcome];
-  const customerObj =
-    order && typeof order.customerId === "object" ? order.customerId : null;
-  const customerName = customerObj
-    ? `${customerObj.firstName ?? ""} ${customerObj.lastName ?? ""}`.trim()
-    : `${authUser.firstname ?? ""} ${authUser.lastname ?? ""}`.trim();
-  const customerEmail = customerObj?.email || authUser.email;
+  const { name: customerName, email: customerEmail } = extractOrderCustomerInfo(
+    order,
+    authUser
+  );
   const transactionRef =
     order?.paymentTransactionId || paymentIdParam || order?.paymentId || null;
 
@@ -325,7 +311,7 @@ export function PaymentStatusView() {
                 <div>
                   <p className="text-neutral-500">Payment Method</p>
                   <p className="mt-0.5 font-medium text-neutral-900">
-                    {PAYMENT_MODE_LABELS[order.paymentMode]}
+                    {ORDER_PAYMENT_MODE_LABELS[order.paymentMode]}
                   </p>
                 </div>
                 {transactionRef && (
@@ -343,7 +329,7 @@ export function PaymentStatusView() {
                     {order.address}
                   </p>
                   <p className="mt-0.5 text-[11px] text-neutral-500">
-                    {SHIPPING_METHOD_LABELS[order.shippingMethod]}
+                    {ORDER_SHIPPING_METHOD_LABELS[order.shippingMethod]}
                   </p>
                 </div>
               </div>
