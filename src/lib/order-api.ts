@@ -212,6 +212,16 @@ interface GetOrderResponse {
   order: OrderDetails;
 }
 
+export interface OrderStatusSnapshot {
+  _id: string;
+  orderStatus: string;
+}
+
+interface GetOrderStatusResponse {
+  success: boolean;
+  order: OrderStatusSnapshot;
+}
+
 export interface FetchMyOrdersResult {
   orders: CreatedOrder[];
   total: number;
@@ -263,6 +273,17 @@ export interface VerifyCouponResponse {
 export async function fetchOrderById(orderId: string): Promise<OrderDetails> {
   const data = await orderFetch<GetOrderResponse>(
     `/orders/${encodeURIComponent(orderId)}`,
+    { method: "GET" }
+  );
+  return data.order;
+}
+
+/** Poll only the orderStatus field using backend field projection. */
+export async function fetchOrderStatus(
+  orderId: string
+): Promise<OrderStatusSnapshot> {
+  const data = await orderFetch<GetOrderStatusResponse>(
+    `/orders/${encodeURIComponent(orderId)}?fields=orderStatus`,
     { method: "GET" }
   );
   return data.order;

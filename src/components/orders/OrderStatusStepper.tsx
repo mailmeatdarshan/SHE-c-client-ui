@@ -1,14 +1,17 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import {
   Check,
   CheckCheck,
   FileCheck,
   Package,
   PackageCheck,
+  RefreshCw,
   Truck,
   XCircle,
 } from "lucide-react";
+import { fetchOrderStatus } from "@/lib/order-api";
 
 export const ORDER_TRACKING_STEPS = [
   {
@@ -43,15 +46,31 @@ export const ORDER_TRACKING_STEPS = [
   },
 ] as const;
 
+export const ORDER_STATUS_STEP_MAP: Record<string, number> = {
+  received: 0,
+  confirmed: 1,
+  prepared: 2,
+  preparing: 2,
+  out_for_delivery: 3,
+  delivered: 4,
+};
+
+export function getOrderStepIndex(orderStatus?: string): number {
+  if (!orderStatus) return 0;
+  return ORDER_STATUS_STEP_MAP[orderStatus] ?? 0;
+}
+
+const POLL_INTERVAL_MS = 30_000;
+
 export interface OrderStatusStepperProps {
-  /** Zero-based index of the current completed/active step (0..4). */
+  /** Zero-based index override; defaults cleanly from orderStatus. */
   activeStep?: number;
-  /** Optional raw orderStatus value (handles "cancelled"). */
+  /** Current orderStatus string (supports "cancelled"). */
   orderStatus?: string;
 }
 
 export function OrderStatusStepper({
-  activeStep = 0,
+  activeStep,
   orderStatus,
 }: OrderStatusStepperProps) {
   if (orderStatus === "cancelled") {
@@ -68,9 +87,10 @@ export function OrderStatusStepper({
     );
   }
 
+  const resolvedStep = activeStep ?? getOrderStepIndex(orderStatus);
   const clampedStep = Math.max(
     0,
-    Math.min(ORDER_TRACKING_STEPS.length - 1, activeStep)
+    Math.min(ORDER_TRACKING_STEPS.length - 1, resolvedStep)
   );
 
   return (
@@ -89,11 +109,10 @@ export function OrderStatusStepper({
             key={step.key}
             className="relative flex flex-1 items-start gap-3 md:flex-col md:items-center md:text-center"
           >
-            {/* Horizontal connector bar on desktop */}
             {index < ORDER_TRACKING_STEPS.length - 1 && (
               <span
                 aria-hidden="true"
-                className={`hidden md:block md:absolute md:top-5 md:left-1/2 md:h-0.5 md:w-full ${
+                className={`hidden md:block md:absolute md:top-5 md:left-1/2 md:h-0.5 md:w-full transition-colors duration-300 ${
                   isConnectorFilled ? "bg-[#159D63]" : "bg-neutral-200"
                 }`}
               />
@@ -135,5 +154,61 @@ export function OrderStatusStepper({
         );
       })}
     </ol>
+  );
+}
+
+export interface LiveOrderStatusStepperProps {
+  orderId: string;
+  initialStatus: string;
+}
+
+/**
+ * Programmatically advances the order tracking stepper by polling
+ * GET /orders/:orderId?fields=orderStatus every 30s until terminal state.
+ */
+export function LiveOrderStatusStepper({
+  orderId,
+  initialStatus,
+}: LiveOrderStatusStepperProps) {
+  const { data, isFetching, refetch } = useQuery({
+    queryKey: ["order-status", orderId],
+    queryFn: () => fetchOrderStatus(orderId),
+    initialData: { _id: orderId, orderStatus: initialStatus },
+    refetchInterval: (query) => {
+      const status = query.state.data?.orderStatus;
+      return status === "delivered" || status === "cancelled"
+        ? false
+        : POLL_INTERVAL_MS;
+    },
+  });
+
+  const liveStatus = data?.orderStatus ?? initialStatus;
+  const isTerminal = liveStatus === "delivered" || liveStatus === "cancelled";
+  const currentStepIndex = getOrderStepIndex(liveStatus);
+
+  return (
+    <div className="space-y-4">
+      <OrderStatusStepper
+        activeStep={currentStepIndex}
+        orderStatus={liveStatus}
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-3 text-[11px] text-neutral-500">
+        <span>
+          {isTerminal
+            ? `Status: ${liveStatus.replace(/_/g, " ")}`
+            : "Live tracking active · updates automatically every 30s"}
+        </span>
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          disabled={isFetching}
+          className="inline-flex items-center gap-1.5 font-semibold text-[#1773B0] hover:underline disabled:opacity-50"
+        >
+          <RefreshCw className={`size-3 ${isFetching ? "animate-spin" : ""}`} />
+          {isFetching ? "Refreshing..." : "Refresh status"}
+        </button>
+      </div>
+    </div>
   );
 }

@@ -20,12 +20,16 @@ import {
   PackageCheck,
   RefreshCw,
 } from "lucide-react";
-import { OrderStatusStepper } from "@/components/orders/OrderStatusStepper";
+import { LiveOrderStatusStepper } from "@/components/orders/OrderStatusStepper";
 import {
   buildCurrentPathWithQuery,
   buildLoginRedirectUrl,
 } from "@/lib/auth-redirect";
-import { fetchOrderById } from "@/lib/order-api";
+import {
+  fetchOrderById,
+  fetchOrderStatus,
+  type OrderStatusSnapshot,
+} from "@/lib/order-api";
 import {
   extractOrderCustomerInfo,
   formatInr,
@@ -105,6 +109,15 @@ export function SingleOrderView() {
     enabled: Boolean(authUser && orderId),
     retry: 1,
   });
+
+  const { data: liveStatusData } = useQuery<OrderStatusSnapshot>({
+    queryKey: ["order-status", orderId],
+    queryFn: () => fetchOrderStatus(orderId),
+    enabled: false,
+  });
+
+  const displayedOrderStatus =
+    liveStatusData?.orderStatus ?? order?.orderStatus ?? "received";
 
   if (!isAuthInitialized || isAuthFetching || !authUser || isLoading) {
     return (
@@ -203,12 +216,15 @@ export function SingleOrderView() {
               </p>
             </div>
             <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold capitalize text-neutral-800">
-              {order.orderStatus.replace(/_/g, " ")}
+              {displayedOrderStatus.replace(/_/g, " ")}
             </span>
           </div>
 
           <div className="pt-6">
-            <OrderStatusStepper orderStatus={order.orderStatus} />
+            <LiveOrderStatusStepper
+              orderId={order._id}
+              initialStatus={order.orderStatus}
+            />
           </div>
         </section>
 
