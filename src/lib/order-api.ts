@@ -162,6 +162,17 @@ export interface CreatedOrder {
   createdAt?: string;
 }
 
+export interface PopulatedOrderCustomer {
+  _id: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+}
+
+export interface OrderDetails extends Omit<CreatedOrder, "customerId"> {
+  customerId: string | PopulatedOrderCustomer;
+}
+
 export interface OrderPaymentSession {
   id: string;
   keyId?: string;
@@ -194,6 +205,11 @@ export interface VerifyOrderPaymentInput {
 interface VerifyOrderPaymentResponse {
   success: boolean;
   order: CreatedOrder;
+}
+
+interface GetOrderResponse {
+  success: boolean;
+  order: OrderDetails;
 }
 
 /** Place a new customer order through order-service with idempotency protection. */
@@ -230,6 +246,15 @@ export interface VerifyCouponResponse {
   title: string;
   discount: number;
   validUpto: string;
+}
+
+/** Fetch a single order by ID (authenticated customer or admin). */
+export async function fetchOrderById(orderId: string): Promise<OrderDetails> {
+  const data = await orderFetch<GetOrderResponse>(
+    `/orders/${encodeURIComponent(orderId)}`,
+    { method: "GET" }
+  );
+  return data.order;
 }
 
 /** Verify a promotional coupon code against order-service. */

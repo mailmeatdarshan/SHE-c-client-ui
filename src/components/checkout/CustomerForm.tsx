@@ -12,7 +12,6 @@ import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import {
   AlertCircle,
-  CheckCircle2,
   ChevronDown,
   HelpCircle,
   Loader2,
@@ -30,7 +29,6 @@ import {
   createOrder,
   verifyCoupon,
   verifyOrderPayment,
-  type CreatedOrder,
   type OrderCustomer,
 } from "@/lib/order-api";
 import { calculateOrderSummary } from "@/lib/order-summary";
@@ -180,7 +178,6 @@ export function CustomerForm({
   >({});
 
   // Order submission & Razorpay checkout state
-  const [placedOrder, setPlacedOrder] = useState<CreatedOrder | null>(null);
   const [orderFormError, setOrderFormError] = useState<string | null>(null);
   const [paymentStage, setPaymentStage] =
     useState<CheckoutPaymentStage>("idle");
@@ -354,8 +351,10 @@ export function CustomerForm({
       if (paymentMethod === "cod" || !paymentSession) {
         idempotencyRef.current = null;
         setPaymentStage("idle");
-        setPlacedOrder(order);
         clearCart();
+        router.replace(
+          `/payment?success=true&orderId=${encodeURIComponent(order._id)}`
+        );
         return;
       }
 
@@ -419,13 +418,17 @@ export function CustomerForm({
               razorpaySignature: response.razorpay_signature,
             });
             idempotencyRef.current = null;
-            setPlacedOrder(verifiedOrder);
             clearCart();
+            router.replace(
+              `/payment?success=true&orderId=${encodeURIComponent(verifiedOrder._id)}`
+            );
           } catch (verifyErr) {
-            setOrderFormError(
+            const reason =
               verifyErr instanceof Error
                 ? verifyErr.message
-                : "Payment verification failed. Please contact support with your payment reference."
+                : "Payment verification failed. Please contact support with your payment reference.";
+            router.replace(
+              `/payment?success=false&orderId=${encodeURIComponent(order._id)}&paymentId=${encodeURIComponent(response.razorpay_payment_id)}&reason=${encodeURIComponent(reason)}`
             );
           } finally {
             setPaymentStage("idle");
@@ -436,9 +439,11 @@ export function CustomerForm({
       rzp.on("payment.failed", (failure) => {
         clearGatewayOverlayTimer();
         setPaymentStage("idle");
-        setOrderFormError(
+        const failureReason =
           failure.error?.description ??
-            "Payment failed in Razorpay Checkout. Please try again."
+          "Payment failed in Razorpay Checkout. Please try again.";
+        router.push(
+          `/payment?success=false&orderId=${encodeURIComponent(order._id)}&reason=${encodeURIComponent(failureReason)}`
         );
       });
 
@@ -473,69 +478,6 @@ export function CustomerForm({
 
   const availableStates =
     country === "United States" ? US_STATES : INDIAN_STATES;
-
-  if (placedOrder) {
-    return (
-      <div className="min-h-screen bg-white text-neutral-900">
-        <header className="border-b border-neutral-200 bg-white">
-          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-            <Link
-              href="/"
-              className="text-xl font-extrabold tracking-tight text-neutral-950"
-            >
-              Shri Hari Enterprises
-            </Link>
-            <Link
-              href="/shop"
-              className="text-xs font-semibold text-[#1773B0] hover:underline"
-            >
-              Continue shopping
-            </Link>
-          </div>
-        </header>
-
-        <main className="mx-auto max-w-xl px-4 py-16 text-center">
-          <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-50 text-[#159D63]">
-            <CheckCircle2 className="size-8" />
-          </div>
-          <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-neutral-900">
-            Order confirmed, {firstName}!
-          </h1>
-          <p className="mt-2 text-sm text-neutral-600">
-            Order ID{" "}
-            <strong className="font-mono text-neutral-900">
-              {placedOrder._id}
-            </strong>{" "}
-            ({placedOrder.orderStatus}) · Total{" "}
-            <strong>₹{placedOrder.total.toLocaleString("en-IN")}</strong> · sent
-            to <strong>{email}</strong>.
-          </p>
-          <div className="mt-6 rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-left text-xs text-neutral-700 space-y-1.5">
-            <p>
-              <strong>Deliver to:</strong> {firstName} {lastName}
-              {company ? `, ${company}` : ""}
-            </p>
-            <p>{placedOrder.address}</p>
-            <p>
-              <strong>Payment status:</strong> {placedOrder.paymentStatus}
-              {placedOrder.paymentTransactionId
-                ? ` · Ref: ${placedOrder.paymentTransactionId}`
-                : ""}
-            </p>
-          </div>
-          <div className="mt-8 flex justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => router.push("/shop")}
-              className="rounded-md bg-[#1773B0] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#136094]"
-            >
-              Return to Catalog
-            </button>
-          </div>
-        </main>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-white text-neutral-900">
