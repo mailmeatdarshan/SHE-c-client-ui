@@ -24,6 +24,7 @@ import { useLogoutMutation } from "@/lib/store/services/authApi";
 
 const SUB_NAV_ITEMS = [
   { label: "Shop All", href: "/shop" },
+  { label: "Orders", href: "/orders" },
   { label: "Learn About Coatings", href: "/#learn" },
   { label: "Shade & Project Stories", href: "/#stories" },
   { label: "Wholesale", href: "/#bundles" },

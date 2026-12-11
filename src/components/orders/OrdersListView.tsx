@@ -245,13 +245,21 @@ export function OrdersListView() {
                       </span>
                     </div>
 
-                    <Link
-                      href={`/payment?orderId=${encodeURIComponent(order._id)}`}
-                      className="inline-flex items-center gap-1 font-semibold text-[#1773B0] hover:underline"
-                    >
-                      <span>View Receipt</span>
-                      <ArrowRight className="size-3.5" />
-                    </Link>
+                    <div className="flex items-center gap-4">
+                      <Link
+                        href={`/orders/${encodeURIComponent(order._id)}`}
+                        className="inline-flex items-center gap-1 font-semibold text-[#1773B0] hover:underline"
+                      >
+                        <span>Track Order</span>
+                        <ArrowRight className="size-3.5" />
+                      </Link>
+                      <Link
+                        href={`/payment?orderId=${encodeURIComponent(order._id)}`}
+                        className="font-medium text-neutral-600 hover:text-neutral-900 hover:underline"
+                      >
+                        Receipt
+                      </Link>
+                    </div>
                   </div>
                 </div>
               );

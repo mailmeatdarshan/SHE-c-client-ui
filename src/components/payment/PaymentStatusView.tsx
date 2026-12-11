@@ -440,10 +440,19 @@ export function PaymentStatusView() {
               </>
             )}
 
+            {outcome === "success" && order && (
+              <Link
+                href={`/orders/${encodeURIComponent(order._id)}`}
+                className="rounded-md bg-[#1773B0] px-6 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#136094]"
+              >
+                Track Order Status
+              </Link>
+            )}
+
             <Link
               href="/shop"
               className={
-                outcome === "success"
+                outcome === "success" && !order
                   ? "rounded-md bg-[#1773B0] px-6 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#136094]"
                   : "rounded-md border border-neutral-300 bg-white px-5 py-2.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
               }
