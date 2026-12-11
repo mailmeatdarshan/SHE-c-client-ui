@@ -212,6 +212,17 @@ interface GetOrderResponse {
   order: OrderDetails;
 }
 
+export interface FetchMyOrdersResult {
+  orders: CreatedOrder[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+interface GetMyOrdersResponse extends FetchMyOrdersResult {
+  success: boolean;
+}
+
 /** Place a new customer order through order-service with idempotency protection. */
 export async function createOrder(
   payload: CreateOrderInput,
@@ -255,6 +266,27 @@ export async function fetchOrderById(orderId: string): Promise<OrderDetails> {
     { method: "GET" }
   );
   return data.order;
+}
+
+/** Fetch paginated orders belonging to the currently authenticated user. */
+export async function fetchMyOrders({
+  page = 1,
+  limit = 10,
+}: { page?: number; limit?: number } = {}): Promise<FetchMyOrdersResult> {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+  const data = await orderFetch<GetMyOrdersResponse>(
+    `/orders/mine?${params.toString()}`,
+    { method: "GET" }
+  );
+  return {
+    orders: data.orders,
+    total: data.total,
+    page: data.page,
+    limit: data.limit,
+  };
 }
 
 /** Verify a promotional coupon code against order-service. */

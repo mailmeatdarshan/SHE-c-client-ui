@@ -77,8 +77,15 @@ export function AccountProfile() {
 
       <div className="mt-6 flex flex-col items-center space-y-3 text-xs text-neutral-700">
         <Link
-          href="/shop"
+          href="/orders"
           className="inline-flex w-full items-center justify-center rounded-[3px] bg-[#10B971] py-2.5 text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#0D9D5F]"
+        >
+          MY ORDERS
+        </Link>
+
+        <Link
+          href="/shop"
+          className="inline-flex w-full items-center justify-center rounded-[3px] border border-neutral-300 bg-white py-2.5 text-[11px] font-bold uppercase tracking-wider text-neutral-800 transition-colors hover:bg-neutral-100"
         >
           BROWSE CATALOG
         </Link>
