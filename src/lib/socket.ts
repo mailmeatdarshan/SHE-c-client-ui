@@ -23,11 +23,15 @@ interface ClientToServerEvents {
   join: (payload?: { roomId?: string; id?: string }) => void;
 }
 
+const BACKEND_API_URL =
+  process.env.NEXT_PUBLIC_BACKEND_API_URL || "http://localhost:8000";
+
 const SOCKET_SERVICE_URL =
   process.env.NEXT_PUBLIC_SOCKET_SERVICE_URL || "http://localhost:5004";
 
 let clientSocket: Socket<ServerToClientEvents, ClientToServerEvents> | null =
   null;
+let hasAttemptedRefresh = false;
 
 /** Return a lazy singleton Socket.IO client configured with cookie credentials. */
 export function getClientSocket(): Socket<
@@ -39,6 +43,28 @@ export function getClientSocket(): Socket<
       withCredentials: true,
       autoConnect: false,
     });
+
+    clientSocket.on("connect", () => {
+      hasAttemptedRefresh = false;
+    });
+
+    clientSocket.on("connect_error", async (err) => {
+      if (err.message !== "Unauthorized" || hasAttemptedRefresh) {
+        return;
+      }
+      hasAttemptedRefresh = true;
+      try {
+        const res = await fetch(`${BACKEND_API_URL}/api/auth/auth/refresh`, {
+          method: "POST",
+          credentials: "include",
+        });
+        if (res.ok && clientSocket && !clientSocket.connected) {
+          clientSocket.connect();
+        }
+      } catch {
+        // Wait for next explicit connect or session refresh
+      }
+    });
   }
   return clientSocket;
 }
@@ -48,6 +74,7 @@ export function connectUserSocket(userId?: string | number | null): Socket<
   ClientToServerEvents
 > {
   const s = getClientSocket();
+  hasAttemptedRefresh = false;
   if (!s.connected) {
     s.connect();
   }
