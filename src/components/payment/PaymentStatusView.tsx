@@ -19,6 +19,7 @@ import {
   buildLoginRedirectUrl,
 } from "@/lib/auth-redirect";
 import { fetchOrderById, type OrderDetails } from "@/lib/order-api";
+import { connectUserSocket, type OrderSocketEvent } from "@/lib/socket";
 import {
   extractOrderCustomerInfo,
   formatInr,
@@ -148,6 +149,25 @@ export function PaymentStatusView() {
     enabled: Boolean(authUser && orderId),
     retry: 1,
   });
+
+  useEffect(() => {
+    if (!authUser || !orderId || order?.paymentStatus === "paid") return;
+
+    const socket = connectUserSocket(authUser.id);
+    const handleOrderUpdate = (event: OrderSocketEvent) => {
+      if (
+        event.data?._id === orderId &&
+        event.event_type === "PAYMENT_STATUS_UPDATE"
+      ) {
+        void refetch();
+      }
+    };
+
+    socket.on("order-update", handleOrderUpdate);
+    return () => {
+      socket.off("order-update", handleOrderUpdate);
+    };
+  }, [authUser, order?.paymentStatus, orderId, refetch]);
 
   if (
     !isAuthInitialized ||

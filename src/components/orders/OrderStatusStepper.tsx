@@ -1,6 +1,7 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Check,
   CheckCheck,
@@ -12,6 +13,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { fetchOrderStatus } from "@/lib/order-api";
+import { connectUserSocket, type OrderSocketEvent } from "@/lib/socket";
 
 export const ORDER_TRACKING_STEPS = [
   {
@@ -170,6 +172,8 @@ export function LiveOrderStatusStepper({
   orderId,
   initialStatus,
 }: LiveOrderStatusStepperProps) {
+  const queryClient = useQueryClient();
+
   const { data, isFetching, refetch } = useQuery({
     queryKey: ["order-status", orderId],
     queryFn: () => fetchOrderStatus(orderId),
@@ -186,6 +190,28 @@ export function LiveOrderStatusStepper({
   const isTerminal = liveStatus === "delivered" || liveStatus === "cancelled";
   const currentStepIndex = getOrderStepIndex(liveStatus);
 
+  useEffect(() => {
+    if (!orderId || isTerminal) return;
+
+    const socket = connectUserSocket();
+    const handleOrderUpdate = (event: OrderSocketEvent) => {
+      if (event.data?._id !== orderId) return;
+
+      if (typeof event.data.orderStatus === "string") {
+        queryClient.setQueryData(["order-status", orderId], {
+          _id: orderId,
+          orderStatus: event.data.orderStatus,
+        });
+      }
+      void queryClient.invalidateQueries({ queryKey: ["order-details", orderId] });
+    };
+
+    socket.on("order-update", handleOrderUpdate);
+    return () => {
+      socket.off("order-update", handleOrderUpdate);
+    };
+  }, [isTerminal, orderId, queryClient]);
+
   return (
     <div className="space-y-4">
       <OrderStatusStepper
@@ -197,7 +223,7 @@ export function LiveOrderStatusStepper({
         <span>
           {isTerminal
             ? `Status: ${liveStatus.replace(/_/g, " ")}`
-            : "Live tracking active · updates automatically every 30s"}
+            : "Live tracking active · updates in real time"}
         </span>
         <button
           type="button"

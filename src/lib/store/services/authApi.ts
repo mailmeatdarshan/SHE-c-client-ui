@@ -1,5 +1,6 @@
 import { createApi } from "@reduxjs/toolkit/query/react";
 import { createBaseQueryWithReauth } from "@/lib/store/baseQueryWithReauth";
+import { disconnectClientSocket } from "@/lib/socket";
 
 export interface LoginCredentials {
   email: string;
@@ -67,6 +68,7 @@ export const authApi = createApi({
         try {
           await queryFulfilled;
         } finally {
+          disconnectClientSocket();
           dispatch(authApi.util.resetApiState());
         }
       },
