@@ -69,7 +69,7 @@ export function SiteHeader() {
               <span className="rounded-br-sm bg-[#7C3AED]" />
             </span>
             <span className="text-xl font-extrabold tracking-tight">
-              Shri Hari
+              Shri Hari Enterprises
             </span>
           </Link>
 

@@ -46,13 +46,13 @@ export function SiteFooter() {
 
         <div className="mt-8 text-xs text-neutral-400">
           <a
-            href="mailto:hello@shepaints.com"
+            href="mailto:shriharienterprises.operations@gmail.com"
             className="transition-colors hover:text-white"
           >
-            hello@shepaints.com
+            shriharienterprises.operations@gmail.com
           </a>
           <span className="mx-2.5 text-neutral-600">|</span>
-          <span>+91 (141) 222-8607</span>
+          <span>+91 8010537193</span>
         </div>
 
         <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-neutral-800/80 pt-6 text-[11px] text-neutral-500 sm:flex-row sm:items-center">
