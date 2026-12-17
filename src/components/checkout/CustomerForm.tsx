@@ -60,13 +60,7 @@ const US_STATES = [
   "Washington",
 ];
 
-type PaymentMethodId =
-  | "card"
-  | "shop_pay"
-  | "apple_pay"
-  | "paypal"
-  | "afterpay"
-  | "cod";
+type PaymentMethodId = "card" | "cod";
 
 type CheckoutPaymentStage =
   | "idle"
@@ -504,45 +498,8 @@ export function CustomerForm({
 
       {/* Two-Column Checkout Grid */}
       <div className="mx-auto grid max-w-[1100px] grid-cols-1 lg:grid-cols-12">
-        {/* LEFT COLUMN: Form */}
-        <div className="px-4 py-8 sm:px-6 lg:col-span-7 lg:py-10 lg:pr-12">
-          {/* Express checkout */}
-          <div className="text-center">
-            <p className="text-xs text-neutral-500">Express checkout</p>
-            <div className="mt-2.5 grid grid-cols-3 gap-2.5">
-              <button
-                type="button"
-                onClick={() => setPaymentMethod("shop_pay")}
-                className="flex h-11 items-center justify-center rounded-md bg-[#5A31F4] text-sm font-extrabold tracking-tight text-white transition-opacity hover:opacity-90"
-              >
-                shop
-              </button>
-              <button
-                type="button"
-                onClick={() => setPaymentMethod("paypal")}
-                className="flex h-11 items-center justify-center rounded-md bg-[#FFC439] text-sm font-extrabold italic text-[#003087] transition-opacity hover:opacity-90"
-              >
-                PayPal
-              </button>
-              <button
-                type="button"
-                onClick={() => setPaymentMethod("apple_pay")}
-                className="flex h-11 items-center justify-center gap-1 rounded-md bg-black text-sm font-semibold text-white transition-opacity hover:opacity-85"
-              >
-                <span className="font-bold text-[#4285F4]">G</span>
-                <span>Pay</span>
-              </button>
-            </div>
-
-            <div className="my-5 flex items-center gap-3">
-              <div className="h-px flex-1 bg-neutral-200" />
-              <span className="text-[11px] font-medium uppercase text-neutral-500">
-                OR
-              </span>
-              <div className="h-px flex-1 bg-neutral-200" />
-            </div>
-          </div>
-
+        {/* LEFT COLUMN (below summary on mobile): Form */}
+        <div className="order-2 px-4 py-8 sm:px-6 lg:order-1 lg:col-span-7 lg:py-10 lg:pr-12">
           <form onSubmit={handlePayNow} className="space-y-7">
             {/* Contact Section */}
             <section>
@@ -901,7 +858,7 @@ export function CustomerForm({
               </p>
 
               <div className="mt-3 overflow-hidden rounded-md border border-neutral-300">
-                {/* Credit card option */}
+                {/* Online Payment (Razorpay) */}
                 <div
                   className={
                     paymentMethod === "card"
@@ -919,21 +876,18 @@ export function CustomerForm({
                         className="size-4 accent-[#1773B0]"
                       />
                       <span className="text-sm font-medium text-neutral-900">
-                        Credit card
+                        Online Payment (Razorpay)
                       </span>
                     </span>
                     <span className="flex items-center gap-1">
-                      <span className="rounded border border-neutral-200 bg-white px-1.5 py-0.5 text-[10px] font-extrabold text-[#1A1F71]">
-                        VISA
+                      <span className="rounded border border-neutral-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-neutral-800">
+                        UPI
                       </span>
-                      <span className="rounded border border-neutral-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#EB001B]">
-                        MC
+                      <span className="rounded border border-neutral-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#1A1F71]">
+                        Cards
                       </span>
-                      <span className="rounded bg-[#006FCF] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                        AMEX
-                      </span>
-                      <span className="rounded border border-neutral-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-neutral-600">
-                        +5
+                      <span className="rounded border border-neutral-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-neutral-700">
+                        NetBanking
                       </span>
                     </span>
                   </label>
@@ -948,8 +902,8 @@ export function CustomerForm({
                           </p>
                           <p className="mt-0.5 text-neutral-500">
                             After clicking &ldquo;Pay now&rdquo;, a secure
-                            Razorpay modal will open for Cards (Visa,
-                            Mastercard, Amex, RuPay), UPI, NetBanking, and
+                            Razorpay modal will open for UPI, Cards (Visa,
+                            Mastercard, Amex, RuPay), NetBanking, and
                             Wallets. Card details are never stored on our
                             servers.
                           </p>
@@ -969,73 +923,28 @@ export function CustomerForm({
                   )}
                 </div>
 
-                {/* Secondary payment options */}
-                {[
-                  {
-                    id: "shop_pay" as const,
-                    label: "Shop Pay · Pay in full or in installments",
-                    badge: (
-                      <span className="text-xs font-extrabold text-[#5A31F4]">
-                        shop
-                      </span>
-                    ),
-                  },
-                  {
-                    id: "apple_pay" as const,
-                    label: "UPI / Instant Pay",
-                    badge: (
-                      <span className="rounded border border-neutral-300 bg-white px-2 py-0.5 text-[10px] font-bold text-neutral-900">
-                        UPI
-                      </span>
-                    ),
-                  },
-                  {
-                    id: "paypal" as const,
-                    label: "PayPal",
-                    badge: (
-                      <span className="text-xs font-extrabold italic text-[#003087]">
-                        PayPal
-                      </span>
-                    ),
-                  },
-                  {
-                    id: "afterpay" as const,
-                    label: "NetBanking / NEFT",
-                    badge: (
-                      <span className="rounded bg-[#B2FCE4] px-2 py-0.5 text-[10px] font-bold text-neutral-900">
-                        BANK
-                      </span>
-                    ),
-                  },
-                  {
-                    id: "cod" as const,
-                    label: "Trade Credit / Pay on Delivery",
-                    badge: (
-                      <span className="rounded bg-neutral-900 px-2 py-0.5 text-[10px] font-bold text-white">
-                        COD
-                      </span>
-                    ),
-                  },
-                ].map((opt, idx, arr) => (
-                  <label
-                    key={opt.id}
-                    className={`flex cursor-pointer items-center justify-between bg-white px-4 py-3.5 text-sm ${
-                      idx < arr.length - 1 ? "border-b border-neutral-200" : ""
-                    }`}
-                  >
-                    <span className="flex items-center gap-3">
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        checked={paymentMethod === opt.id}
-                        onChange={() => setPaymentMethod(opt.id)}
-                        className="size-4 accent-[#1773B0]"
-                      />
-                      <span className="text-neutral-800">{opt.label}</span>
+                {/* Cash on Delivery */}
+                <label
+                  className={`flex cursor-pointer items-center justify-between px-4 py-3.5 text-sm ${
+                    paymentMethod === "cod" ? "bg-[#F4F8FC]" : "bg-white"
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={paymentMethod === "cod"}
+                      onChange={() => setPaymentMethod("cod")}
+                      className="size-4 accent-[#1773B0]"
+                    />
+                    <span className="font-medium text-neutral-900">
+                      Cash on Delivery
                     </span>
-                    {opt.badge}
-                  </label>
-                ))}
+                  </span>
+                  <span className="rounded bg-neutral-900 px-2 py-0.5 text-[10px] font-bold text-white">
+                    COD
+                  </span>
+                </label>
               </div>
             </section>
 
@@ -1091,7 +1000,7 @@ export function CustomerForm({
                 ) : items.length === 0 ? (
                   <span>Your cart is empty</span>
                 ) : (
-                  <span>Pay now</span>
+                  <span>{paymentMethod === "cod" ? "Place order" : "Pay now"}</span>
                 )}
               </button>
             </section>

@@ -26,8 +26,8 @@ export function AddAddressModal({
   const { mutateAsync, isPending, error, reset } = useMutation({
     mutationFn: addCustomerAddress,
     onSuccess: async (updatedCustomer) => {
-      queryClient.setQueryData(
-        ["order-customer", updatedCustomer.userId],
+      queryClient.setQueriesData(
+        { queryKey: ["order-customer"] },
         updatedCustomer
       );
       await queryClient.invalidateQueries({ queryKey: ["order-customer"] });

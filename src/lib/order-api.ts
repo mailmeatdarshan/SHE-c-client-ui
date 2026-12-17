@@ -113,7 +113,7 @@ export async function addCustomerAddress({
   const data = await orderFetch<GetCustomerResponse>(
     `/customer/addresses/${customerId}`,
     {
-      method: "POST",
+      method: "PATCH",
       body: JSON.stringify({ address, isDefault }),
     }
   );

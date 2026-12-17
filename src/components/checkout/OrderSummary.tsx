@@ -46,7 +46,7 @@ export function OrderSummary({
   onAddUpsell,
 }: OrderSummaryProps) {
   return (
-    <aside className="border-t border-neutral-200 bg-[#F5F5F5] px-4 py-8 sm:px-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:py-10 lg:pl-10">
+    <aside className="order-1 border-b border-neutral-200 bg-[#F5F5F5] px-4 py-8 sm:px-6 lg:order-2 lg:col-span-5 lg:border-b-0 lg:border-l lg:py-10 lg:pl-10">
       <div className="lg:sticky lg:top-6 space-y-6">
         {/* Cart Items */}
         {items.length === 0 ? (
