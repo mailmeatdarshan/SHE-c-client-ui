@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { FEATURED_PRODUCTS } from "@/data/catalog";
 import { fetchCatalogProducts, fetchProductById } from "@/lib/catalog-api";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -15,18 +14,19 @@ interface ProductPageProps {
 }
 
 export async function generateStaticParams() {
-  return FEATURED_PRODUCTS.map((product) => ({ id: product.id }));
+  const products = await fetchCatalogProducts();
+  return products.map((product) => ({ id: product.id }));
 }
 
 export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
   const { id } = await params;
-  const dummy = FEATURED_PRODUCTS.find((item) => item.id === id);
-  if (dummy) {
+  const product = await fetchProductById(id);
+  if (product) {
     return {
-      title: `${dummy.name} | Shri Hari Enterprises`,
-      description: `Shop ${dummy.name} (${dummy.packSize}) from Shri Hari Enterprises.`,
+      title: `${product.name} | Shri Hari Enterprises`,
+      description: `Shop ${product.name} (${product.packSize}) from Shri Hari Enterprises.`,
     };
   }
   return {

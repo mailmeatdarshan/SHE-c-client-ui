@@ -1,10 +1,8 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
-import { CATEGORIES, FEATURED_PRODUCTS } from "@/data/catalog";
 import {
   BACKEND_API_URL,
+  mapBackendCategoryToItem,
   mapBackendProductToItem,
-  mergeCatalogCategories,
-  mergeCatalogProducts,
 } from "@/lib/catalog-api";
 import type {
   BackendCategory,
@@ -40,7 +38,9 @@ export const catalogApi = createApi({
     getCategories: builder.query<CategoryItem[], void>({
       query: () => "/categories",
       transformResponse: (response: BackendCategory[]) =>
-        Array.isArray(response) ? mergeCatalogCategories(response) : CATEGORIES,
+        Array.isArray(response)
+          ? response.map((cat, idx) => mapBackendCategoryToItem(cat, idx))
+          : [],
       providesTags: ["Category"],
     }),
 
@@ -72,7 +72,7 @@ export const catalogApi = createApi({
           ? response.data
           : [];
         return {
-          items: mergeCatalogProducts(backendItems),
+          items: backendItems.map(mapBackendProductToItem),
           total: response?.total ?? backendItems.length,
           pageSize: response?.pageSize ?? 100,
           currentPage: response?.currentPage ?? 1,
@@ -92,10 +92,6 @@ export const catalogApi = createApi({
 
     getProductById: builder.query<ProductItem | null, string>({
       async queryFn(id, _queryApi, _extraOptions, fetchWithBQ) {
-        const dummy = FEATURED_PRODUCTS.find((item) => item.id === id);
-        if (dummy) {
-          return { data: dummy };
-        }
         if (!OBJECT_ID_REGEX.test(id)) {
           return { data: null };
         }

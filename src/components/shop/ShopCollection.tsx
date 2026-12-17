@@ -3,11 +3,6 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { ChevronDown } from "lucide-react";
-import {
-  CATEGORIES,
-  FEATURED_PRODUCTS,
-  SHOP_FILTER_TABS,
-} from "@/data/catalog";
 import { useCart } from "@/context/cart-context";
 import {
   useGetCategoriesQuery,
@@ -33,8 +28,8 @@ interface ShopCollectionProps {
 
 export function ShopCollection({
   initialCategory = "all",
-  initialProducts = FEATURED_PRODUCTS,
-  categories = CATEGORIES,
+  initialProducts = [],
+  categories = [],
 }: ShopCollectionProps) {
   const { addToCart, lastAddedId } = useCart();
 
@@ -45,18 +40,13 @@ export function ShopCollection({
   const activeCategories = rtkCategories ?? categories;
 
   const filterTabs = useMemo(() => {
-    const baseTabs = [
-      { id: "all", label: "All" },
-      { id: "best-sellers", label: "Best Sellers" },
-    ];
+    const baseTabs = [{ id: "all", label: "All" }];
     const seenIds = new Set(baseTabs.map((t) => t.id));
     const categoryTabs = activeCategories
       .filter((c) => !seenIds.has(c.id))
       .map((c) => ({ id: c.id, label: c.title }));
 
-    return categoryTabs.length > 0
-      ? [...baseTabs, ...categoryTabs]
-      : [...SHOP_FILTER_TABS];
+    return [...baseTabs, ...categoryTabs];
   }, [activeCategories]);
 
   const validInitial = filterTabs.some((tab) => tab.id === initialCategory)

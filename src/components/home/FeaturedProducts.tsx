@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { CATEGORIES, FEATURED_PRODUCTS } from "@/data/catalog";
 import { useCart } from "@/context/cart-context";
 import {
   useGetCategoriesQuery,
@@ -20,8 +19,8 @@ interface FeaturedProductsProps {
 }
 
 export function FeaturedProducts({
-  products = FEATURED_PRODUCTS,
-  categories = CATEGORIES,
+  products = [],
+  categories = [],
 }: FeaturedProductsProps) {
   const {
     addToCart,

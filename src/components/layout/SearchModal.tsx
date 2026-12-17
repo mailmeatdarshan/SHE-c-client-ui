@@ -4,9 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Search, X } from "lucide-react";
-import { FEATURED_PRODUCTS } from "@/data/catalog";
 import { useGetProductsQuery } from "@/lib/store/services/catalogApi";
 import { useCart } from "@/context/cart-context";
+import type { ProductItem } from "@/types/store";
+
+const EMPTY_PRODUCTS: ProductItem[] = [];
 
 export function SearchModal() {
   const { isSearchOpen, closeSearch, addToCart, openCart } = useCart();
@@ -29,7 +31,7 @@ export function SearchModal() {
     { skip: !isSearchOpen }
   );
 
-  const catalogProducts = rtkProductsData?.items ?? FEATURED_PRODUCTS;
+  const catalogProducts = rtkProductsData?.items ?? EMPTY_PRODUCTS;
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();

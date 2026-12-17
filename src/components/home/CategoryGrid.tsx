@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { CATEGORIES } from "@/data/catalog";
 import { useGetCategoriesQuery } from "@/lib/store/services/catalogApi";
 import type { CategoryItem } from "@/types/store";
 
@@ -10,7 +9,7 @@ interface CategoryGridProps {
   categories?: CategoryItem[];
 }
 
-export function CategoryGrid({ categories = CATEGORIES }: CategoryGridProps) {
+export function CategoryGrid({ categories = [] }: CategoryGridProps) {
   const { data: rtkCategories } = useGetCategoriesQuery();
   const activeCategories = rtkCategories ?? categories;
 

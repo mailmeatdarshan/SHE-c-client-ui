@@ -19,7 +19,6 @@ import {
   X,
   ZoomIn,
 } from "lucide-react";
-import { FEATURED_PRODUCTS } from "@/data/catalog";
 import {
   getProductOverview,
   PRODUCT_PACK_OPTIONS,
@@ -36,7 +35,7 @@ interface ProductBuyBoxProps {
 
 export function ProductBuyBox({
   product,
-  relatedProducts = FEATURED_PRODUCTS,
+  relatedProducts = [],
 }: ProductBuyBoxProps) {
   const { addToCart, lastAddedId, openCart } = useCart();
 

@@ -1,4 +1,3 @@
-import { CATEGORIES, FEATURED_PRODUCTS } from "@/data/catalog";
 import type {
   BackendCategory,
   BackendProduct,
@@ -111,50 +110,18 @@ async function fetchJsonWithTimeout<T>(
   }
 }
 
-export function mergeCatalogCategories(
-  backendCategories: BackendCategory[]
-): CategoryItem[] {
-  const mappedBackend = backendCategories.map((cat, idx) =>
-    mapBackendCategoryToItem(cat, idx)
-  );
-
-  const seenTitles = new Set(
-    mappedBackend.map((c) => c.title.trim().toLowerCase())
-  );
-
-  const remainingDummy = CATEGORIES.filter(
-    (c) => !seenTitles.has(c.title.trim().toLowerCase())
-  );
-
-  return [...mappedBackend, ...remainingDummy];
-}
-
-export function mergeCatalogProducts(
-  backendProducts: BackendProduct[]
-): ProductItem[] {
-  const mappedBackend = backendProducts.map(mapBackendProductToItem);
-  const seenIds = new Set(mappedBackend.map((p) => p.id));
-  const seenNames = new Set(
-    mappedBackend.map((p) => p.name.trim().toLowerCase())
-  );
-
-  const remainingDummy = FEATURED_PRODUCTS.filter(
-    (p) => !seenIds.has(p.id) && !seenNames.has(p.name.trim().toLowerCase())
-  );
-
-  return [...mappedBackend, ...remainingDummy];
-}
-
 export async function fetchCatalogCategories(): Promise<CategoryItem[]> {
   const backendCategories = await fetchJsonWithTimeout<BackendCategory[]>(
     `${CATALOG_BASE_URL}/categories`
   );
 
   if (!backendCategories || !Array.isArray(backendCategories)) {
-    return CATEGORIES;
+    return [];
   }
 
-  return mergeCatalogCategories(backendCategories);
+  return backendCategories.map((cat, idx) =>
+    mapBackendCategoryToItem(cat, idx)
+  );
 }
 
 export async function fetchCatalogProducts(params?: {
@@ -180,18 +147,15 @@ export async function fetchCatalogProducts(params?: {
     );
 
   if (!response || !Array.isArray(response.data)) {
-    return FEATURED_PRODUCTS;
+    return [];
   }
 
-  return mergeCatalogProducts(response.data);
+  return response.data.map(mapBackendProductToItem);
 }
 
 export async function fetchProductById(
   id: string
 ): Promise<ProductItem | null> {
-  const dummyMatch = FEATURED_PRODUCTS.find((item) => item.id === id);
-  if (dummyMatch) return dummyMatch;
-
   if (!OBJECT_ID_REGEX.test(id)) return null;
 
   const backendProduct = await fetchJsonWithTimeout<BackendProduct>(

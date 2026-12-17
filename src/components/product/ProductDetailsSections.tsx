@@ -22,7 +22,6 @@ import {
   ThumbsDown,
   ThumbsUp,
 } from "lucide-react";
-import { FEATURED_PRODUCTS } from "@/data/catalog";
 import {
   getFeatureSplits,
   PRESS_QUOTES,
@@ -63,7 +62,7 @@ interface ProductDetailsSectionsProps {
 
 export function ProductDetailsSections({
   product,
-  relatedProducts = FEATURED_PRODUCTS,
+  relatedProducts = [],
 }: ProductDetailsSectionsProps) {
   const { addToCart, lastAddedId } = useCart();
 

@@ -24,7 +24,6 @@ import {
 import { AddAddressModal } from "@/components/checkout/AddAddressModal";
 import { OrderSummary } from "@/components/checkout/OrderSummary";
 import { useCart } from "@/context/cart-context";
-import { FEATURED_PRODUCTS } from "@/data/catalog";
 import {
   createOrder,
   verifyCoupon,
@@ -36,6 +35,8 @@ import { loadRazorpayCheckoutScript } from "@/lib/razorpay";
 import { useLogoutMutation } from "@/lib/store/services/authApi";
 import { useGetProductsQuery } from "@/lib/store/services/catalogApi";
 import type { ProductItem } from "@/types/store";
+
+const EMPTY_PRODUCTS: ProductItem[] = [];
 
 const INDIAN_STATES = [
   "Rajasthan",
@@ -123,7 +124,7 @@ export function CustomerForm({
   } = useCart();
 
   const { data: rtkProductsData } = useGetProductsQuery({ limit: 20 });
-  const catalogProducts = rtkProductsData?.items ?? FEATURED_PRODUCTS;
+  const catalogProducts = rtkProductsData?.items ?? EMPTY_PRODUCTS;
 
   const defaultAddressIdx = customer.addresses.findIndex(
     (entry) => entry.isDefault
