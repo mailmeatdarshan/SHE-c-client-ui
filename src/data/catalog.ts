@@ -418,11 +418,11 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
   {
     title: "About Us",
     links: [
-      { label: "Our Story", href: "#learn" },
-      { label: "Formulation Lab", href: "#learn" },
-      { label: "Quality Standards", href: "#stories" },
+      { label: "Our Story", href: "/about" },
+      { label: "Formulation Lab", href: "/about#mission" },
+      { label: "Quality Standards", href: "/about#values" },
       { label: "Careers", href: "#footer" },
-      { label: "Client Reviews", href: "#reviews" },
+      { label: "Client Reviews", href: "/#reviews" },
     ],
   },
   {

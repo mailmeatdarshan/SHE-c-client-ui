@@ -25,6 +25,7 @@ import { useLogoutMutation } from "@/lib/store/services/authApi";
 
 const SUB_NAV_ITEMS = [
   { label: "Shop All", href: "/shop" },
+  { label: "Our Story", href: "/about" },
   { label: "Orders", href: "/orders" },
   { label: "Learn About Coatings", href: "/#learn" },
   { label: "Shade & Project Stories", href: "/#stories" },
@@ -72,7 +73,7 @@ export function SiteHeader() {
             </button>
 
             <Link
-              href="/#stories"
+              href="/about"
               className="flex flex-col items-center gap-1 text-white/90 transition-colors hover:text-white"
             >
               <Info className="size-4" />
