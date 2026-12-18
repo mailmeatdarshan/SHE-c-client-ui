@@ -97,8 +97,8 @@ export default function AboutPage() {
 
               <div className="relative min-h-[280px] sm:min-h-[360px] lg:col-span-6 lg:min-h-[420px]">
                 <Image
-                  src="/images/story-villa.jpg"
-                  alt="Finished exterior villa and masonry coated with Shri Hari WeatherShield"
+                  src="/images/about-purpose-team.jpg"
+                  alt="Shri Hari Enterprises contractors and project architects walking beside coated modern villas"
                   fill
                   priority
                   className="object-cover"
@@ -170,8 +170,8 @@ export default function AboutPage() {
                   <div className="flex flex-col gap-3.5 pt-3 sm:gap-4 sm:pt-5">
                     <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-neutral-900/15 bg-neutral-900 shadow-xs">
                       <Image
-                        src="/images/she-showcase.jpg"
-                        alt="Shri Hari Enterprises paint tins and workshop bench"
+                        src="/images/about-lab-pour.jpg"
+                        alt="Formulation chemist pouring high-solids coating resin in lab"
                         fill
                         className="object-cover"
                       />
@@ -180,8 +180,8 @@ export default function AboutPage() {
                     <div className="flex items-start gap-3.5">
                       <div className="relative aspect-[4/3] flex-1 overflow-hidden rounded-2xl border border-neutral-900/15 bg-neutral-900 shadow-xs">
                         <Image
-                          src="/images/story-industrial.jpg"
-                          alt="Industrial steel structure finish"
+                          src="/images/about-applicator-finish.jpg"
+                          alt="Specialist applying matte protective industrial finish on steel beam"
                           fill
                           className="object-cover"
                         />

@@ -131,38 +131,30 @@
 
 @keyframes she-announcement-marquee {
   from {
-    transform: translateX(100vw);
+    transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translateX(-100%);
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
 .she-announcement-track {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  justify-content: center;
-  width: 100%;
-  margin-inline: auto;
-  max-width: 80rem;
+  width: max-content;
+  white-space: nowrap;
+  animation: she-announcement-marquee 28s linear infinite;
+  will-change: transform;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .she-announcement-track[data-running="true"] {
-    display: inline-flex;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    max-width: none;
-    width: max-content;
-    white-space: nowrap;
-    animation: she-announcement-marquee 16s linear infinite;
-    animation-delay: -6s;
-    will-change: transform;
-  }
+.she-announcement-bar:hover .she-announcement-track,
+.she-announcement-bar:focus-within .she-announcement-track {
+  animation-play-state: paused;
+}
 
-  .she-announcement-bar:hover .she-announcement-track[data-running="true"],
-  .she-announcement-track[data-paused="true"] {
-    animation-play-state: paused;
+@media (prefers-reduced-motion: reduce) {
+  .she-announcement-track {
+    animation-duration: 56s;
   }
 }

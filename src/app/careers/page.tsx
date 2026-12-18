@@ -25,20 +25,20 @@ export const metadata: Metadata = {
 
 const CULTURE_PHOTOS = [
   {
-    src: "/images/learn-flatlay.jpg",
-    alt: "Formulation lab testing and shade matching desk",
+    src: "/images/career-lab-desk.jpg",
+    alt: "Formulation lab desk with color shade cards and coated panels",
   },
   {
-    src: "/images/she-showcase.jpg",
-    alt: "Shri Hari Enterprises industrial coatings and packaging showcase",
+    src: "/images/career-team-founders.jpg",
+    alt: "Shri Hari Enterprises engineering and operations teammates outdoors",
   },
   {
-    src: "/images/story-villa.jpg",
-    alt: "Exterior architectural finish inspected on project site",
+    src: "/images/career-site-inspection.jpg",
+    alt: "Coating specialists reviewing exterior shade swatches on site",
   },
   {
-    src: "/images/story-industrial.jpg",
-    alt: "Protective industrial metal coating application",
+    src: "/images/career-warehouse-crew.jpg",
+    alt: "Quality engineer inspecting batch-tested coating pails in tinting studio",
   },
 ];
 
