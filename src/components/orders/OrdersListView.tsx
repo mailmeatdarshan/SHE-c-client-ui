@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { BrandWordmark } from "@/components/layout/BrandWordmark";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -90,12 +91,7 @@ export function OrdersListView() {
     <div className="min-h-screen bg-[#FAFAFA] text-neutral-900">
       <header className="border-b border-neutral-200 bg-white">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
-          <Link
-            href="/"
-            className="text-xl font-extrabold tracking-tight text-neutral-950"
-          >
-            Shri Hari Enterprises
-          </Link>
+          <BrandWordmark className="text-neutral-950" />
           <div className="flex items-center gap-4 text-xs font-semibold">
             <Link
               href="/account"

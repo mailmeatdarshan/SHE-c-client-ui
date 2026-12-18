@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandWordmark } from "@/components/layout/BrandWordmark";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Info,
@@ -58,20 +59,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 w-full">
       <div className="bg-black text-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 text-white transition-opacity hover:opacity-90"
-          >
-            <span className="grid size-6 grid-cols-2 gap-0.5 rounded-md p-0.5" aria-hidden="true">
-              <span className="rounded-tl-sm bg-[#1D63DC]" />
-              <span className="rounded-tr-sm bg-[#F59E0B]" />
-              <span className="rounded-bl-sm bg-[#EF4444]" />
-              <span className="rounded-br-sm bg-[#7C3AED]" />
-            </span>
-            <span className="text-xl font-extrabold tracking-tight">
-              Shri Hari Enterprises
-            </span>
-          </Link>
+          <BrandWordmark className="text-white" />
 
           <nav aria-label="Utility navigation" className="hidden sm:flex items-center gap-7">
             <button

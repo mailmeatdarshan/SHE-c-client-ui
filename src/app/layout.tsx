@@ -24,6 +24,11 @@ export const metadata: Metadata = {
   title: "Shri Hari Enterprises — Industrial Paints, Thinners, Dyes & Colors",
   description:
     "Shop Sedacryl Class A industrial coatings, WeatherShield exterior finishes, PU thinners, and concentrated dyes & pigments from Shri Hari Enterprises.",
+  icons: {
+    icon: [{ url: "/images/shri-hari-emblem.webp", type: "image/webp" }],
+    shortcut: "/images/shri-hari-emblem.webp",
+    apple: "/images/shri-hari-emblem.webp",
+  },
 };
 
 export default function RootLayout({

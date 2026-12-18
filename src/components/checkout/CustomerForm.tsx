@@ -10,6 +10,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
+import { BrandWordmark } from "@/components/layout/BrandWordmark";
 import {
   AlertCircle,
   ChevronDown,
@@ -485,12 +486,7 @@ export function CustomerForm({
       {/* Top Minimal Checkout Header */}
       <header className="border-b border-neutral-200 bg-white">
         <div className="mx-auto flex h-16 max-w-[1100px] items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link
-            href="/"
-            className="text-xl font-extrabold tracking-tight text-neutral-950"
-          >
-            Shri Hari Enterprises
-          </Link>
+          <BrandWordmark className="text-neutral-950" />
           <button
             type="button"
             onClick={openCart}
