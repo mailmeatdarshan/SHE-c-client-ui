@@ -261,6 +261,14 @@ export async function verifyOrderPayment(
   return data.order;
 }
 
+/** Discard a pending online order when the user closes or fails Razorpay checkout. */
+export async function abandonPendingOrder(orderId: string): Promise<void> {
+  await orderFetch(`/orders/${encodeURIComponent(orderId)}/cancel-pending`, {
+    method: "POST",
+    keepalive: true,
+  });
+}
+
 export interface VerifyCouponResponse {
   valid: boolean;
   code: string;

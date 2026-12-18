@@ -25,6 +25,7 @@ import { AddAddressModal } from "@/components/checkout/AddAddressModal";
 import { OrderSummary } from "@/components/checkout/OrderSummary";
 import { useCart } from "@/context/cart-context";
 import {
+  abandonPendingOrder,
   createOrder,
   verifyCoupon,
   verifyOrderPayment,
@@ -396,9 +397,11 @@ export function CustomerForm({
         modal: {
           ondismiss: () => {
             clearGatewayOverlayTimer();
+            idempotencyRef.current = null;
+            void abandonPendingOrder(order._id).catch(() => {});
             setPaymentStage("idle");
             setOrderFormError(
-              "Payment popup was closed before completion. Click Pay now to retry."
+              "Payment popup was closed before completion. Your order was not booked — click Pay now to retry."
             );
           },
         },
@@ -433,6 +436,8 @@ export function CustomerForm({
 
       rzp.on("payment.failed", (failure) => {
         clearGatewayOverlayTimer();
+        idempotencyRef.current = null;
+        void abandonPendingOrder(order._id).catch(() => {});
         setPaymentStage("idle");
         const failureReason =
           failure.error?.description ??
@@ -451,6 +456,7 @@ export function CustomerForm({
       }, 350);
     } catch (err) {
       clearGatewayOverlayTimer();
+      idempotencyRef.current = null;
       setPaymentStage("idle");
       setOrderFormError(
         err instanceof Error
