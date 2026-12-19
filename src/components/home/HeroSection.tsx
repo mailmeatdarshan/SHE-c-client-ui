@@ -48,7 +48,7 @@ export function HeroSection() {
         <div className="relative h-72 w-full sm:h-96 lg:col-span-6 lg:h-[500px]">
           <Image
             src="/images/hero-coatings.jpg"
-            alt="Shri Hari Enterprises Sedacryl Class A industrial and architectural paint cans"
+            alt="Shri Hari Enterprises Nerolac industrial paints, Meena dyes, thinners, PU colors, and lacquers"
             fill
             priority
             className="object-cover object-center lg:object-right"

@@ -97,7 +97,7 @@ export const PRODUCT_INGREDIENTS: ProductIngredient[] = [
 export const PRESS_QUOTES = [
   {
     quote:
-      "“Shri Hari’s Sedacryl Class A delivers the kind of film hardness and batch-to-batch shade accuracy rarely seen outside OEM factory lines.”",
+      "“Nerolac Stoving enamels and STAR lacquers deliver the kind of film hardness and batch-to-batch consistency rarely seen outside OEM factory lines.”",
     source: "- BuildTech India",
   },
   {
@@ -134,7 +134,7 @@ export const PROJECT_GALLERY_ITEMS = [
   {
     id: "proj-4",
     image: "/images/she-showcase.jpg",
-    alt: "Sedacryl Class A open tins in vibrant orange and teal",
+    alt: "Industrial coatings tins in custom finishes",
     label: "Custom Shades",
   },
   {
@@ -162,7 +162,7 @@ export const PRODUCT_FAQS: ProductFaqItem[] = [
     id: "faq-thinner",
     question: "Which thinner should I pair with this product?",
     answer:
-      "For Sedacryl Class A and polyurethane enamels, use SHE Pro PU Thinner at 10–15% by volume for spray application and 5–8% for brush or roller coats.",
+      "For PU Colors and PU Lacquers, pair with PU Thinner. For stoving enamels, use Stoving Thinner. For epoxy systems, use Epoxy Thinner.",
   },
   {
     id: "faq-drying",
@@ -174,13 +174,13 @@ export const PRODUCT_FAQS: ProductFaqItem[] = [
     id: "faq-primer",
     question: "Do I need an anti-rust or masonry primer beforehand?",
     answer:
-      "Yes—apply one coat of SHE Zinc Epoxy Anti-Rust Primer on bare steel or galvanized metal, and an alkali-resistant exterior primer on fresh cement plaster before topcoating.",
+      "Yes—prepare bare metal with proper degreasing and primer prior to applying Nerolac Stoving Black, Stoving White, or PU topcoats.",
   },
   {
     id: "faq-bulk",
     question: "Can dealers and contractors order custom tinted batches?",
     answer:
-      "Yes. Orders of 20L+ qualify for automated bulk discounts and calibrated batch tinting across 1,240+ industrial and architectural shades.",
+      "Yes. Contact us for trade pricing, custom Meena Dye colors, and bulk drum quantities across all five product categories.",
   },
 ];
 
@@ -229,7 +229,7 @@ export function getFeatureSplits(product: ProductItem): ProductFeatureSplit[] {
       description:
         "Precision viscosity pairs effortlessly with SHE Pro PU Thinner for brush, roller, or HVLP spray application with zero lap marks.",
       image: "/images/she-showcase.jpg",
-      imageAlt: "Shri Hari Sedacryl Class A open coating tins and finish colors",
+      imageAlt: "Shri Hari Enterprises industrial coating tins and finish colors",
     },
   ];
 }

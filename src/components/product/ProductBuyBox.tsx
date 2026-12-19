@@ -8,9 +8,6 @@ import {
   ArrowRight,
   Award,
   Check,
-  CheckCircle2,
-  ChevronDown,
-  Info,
   Minus,
   Plus,
   ShieldCheck,
@@ -19,14 +16,50 @@ import {
   X,
   ZoomIn,
 } from "lucide-react";
-import {
-  getProductOverview,
-  PRODUCT_PACK_OPTIONS,
-  PRODUCT_SHADES,
-} from "@/data/product-details";
+import { getProductOverview } from "@/data/product-details";
 import { useCart } from "@/context/cart-context";
 import { useGetProductsQuery } from "@/lib/store/services/catalogApi";
 import type { ProductItem } from "@/types/store";
+
+const COLOR_SWATCH_HEX: Record<string, string> = {
+  red: "#DC2626",
+  blue: "#2563EB",
+  green: "#16A34A",
+  yellow: "#EAB308",
+  brown: "#78350F",
+  pink: "#EC4899",
+  violet: "#7C3AED",
+  orange: "#EA580C",
+  black: "#111827",
+  white: "#F9FAFB",
+  clear: "#E5E7EB",
+};
+
+const LITER_OPTIONS = [1, 2, 3, 4, 5] as const;
+
+function extractColorOptions(product: ProductItem): string[] {
+  const colorAttr = product.attributes?.find(
+    (attr) =>
+      attr.name.toLowerCase() === "color" ||
+      attr.name.toLowerCase() === "colors" ||
+      attr.name.toLowerCase() === "shade"
+  );
+  if (!colorAttr) return [];
+  if (Array.isArray(colorAttr.value)) {
+    return colorAttr.value
+      .map((item) => String(item).trim())
+      .filter(Boolean);
+  }
+  if (typeof colorAttr.value === "string" && colorAttr.value.includes(",")) {
+    return colorAttr.value
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
+  return typeof colorAttr.value === "string" && colorAttr.value.trim()
+    ? [colorAttr.value.trim()]
+    : [];
+}
 
 interface ProductBuyBoxProps {
   product: ProductItem;
@@ -42,54 +75,26 @@ export function ProductBuyBox({
   const galleryImages = useMemo(
     () => [
       { src: product.image, alt: product.imageAlt },
-      { src: "/images/feat-yellow.jpg", alt: `${product.name} glossy finish sample` },
-      { src: "/images/she-showcase.jpg", alt: "Shri Hari Sedacryl Class A open tins" },
-      { src: "/images/learn-flatlay.jpg", alt: "Shri Hari shade fan deck and pigments" },
+      { src: "/images/feat-yellow.jpg", alt: `${product.name} finish sample` },
+      { src: "/images/she-showcase.jpg", alt: "Shri Hari Enterprises industrial coatings" },
+      { src: "/images/learn-flatlay.jpg", alt: "Shri Hari shade deck and pigments" },
     ],
     [product.image, product.imageAlt, product.name]
   );
 
-  const packOptions = useMemo(() => {
-    if (product.priceOptions && product.priceOptions.length > 0) {
-      return product.priceOptions.slice(0, 3).map((opt) => ({
-        id: `opt-${opt.label}`,
-        label: opt.label,
-        sublabel: `₹${opt.price.toLocaleString("en-IN")}`,
-        directPrice: opt.price,
-        multiplier: 1,
-        discountPercent: 0,
-      }));
-    }
-    return PRODUCT_PACK_OPTIONS.map((opt) => ({
-      ...opt,
-      directPrice: null as number | null,
-    }));
-  }, [product.priceOptions]);
+  const colorOptions = useMemo(() => extractColorOptions(product), [product]);
+  const [selectedColor, setSelectedColor] = useState<string>(
+    colorOptions[0] ?? ""
+  );
 
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [isZoomOpen, setIsZoomOpen] = useState(false);
-  const [selectedShadeId, setSelectedShadeId] = useState(PRODUCT_SHADES[1].id);
-  const [selectedPackId, setSelectedPackId] = useState(packOptions[0].id);
-  const [purchaseMode, setPurchaseMode] = useState<"subscribe" | "one-time">(
-    "subscribe"
-  );
-  const [deliveryInterval, setDeliveryInterval] = useState("30 days: save 10%");
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState<number>(1);
 
-  const selectedPack =
-    packOptions.find((p) => p.id === selectedPackId) ?? packOptions[0];
-
-  const basePackTotal =
-    selectedPack.directPrice !== null
-      ? Math.round(selectedPack.directPrice)
-      : Math.round(
-          product.price *
-            selectedPack.multiplier *
-            (1 - selectedPack.discountPercent / 100)
-        );
-  const subscribePrice = Math.round(basePackTotal * 0.9);
-  const activeUnitPrice =
-    purchaseMode === "subscribe" ? subscribePrice : basePackTotal;
+  // Authoritative 1L base unit price from server priceConfiguration
+  const unitPrice1L = Math.round(product.price);
+  const basePackLabel = product.packSize || "1L";
+  const lineSubtotal = unitPrice1L * quantity;
 
   const { data: rtkProductsData } = useGetProductsQuery({ limit: 20 });
   const activeRelated = rtkProductsData?.items ?? relatedProducts;
@@ -102,15 +107,14 @@ export function ProductBuyBox({
   const isCurrentAdded = lastAddedId === product.id;
 
   const handlePrimaryAdd = () => {
-    const itemToAdd: ProductItem =
-      selectedPack.directPrice !== null
-        ? {
-            ...product,
-            price: activeUnitPrice,
-            packSize: selectedPack.label,
-          }
-        : product;
-    addToCart(itemToAdd, quantity * selectedPack.multiplier);
+    const activeColor = selectedColor || colorOptions[0] || undefined;
+    const itemToAdd: ProductItem = {
+      ...product,
+      packSize: basePackLabel,
+      price: unitPrice1L,
+      ...(activeColor ? { selectedColor: activeColor } : {}),
+    };
+    addToCart(itemToAdd, quantity);
     openCart();
   };
 
@@ -207,236 +211,108 @@ export function ProductBuyBox({
           <div className="mt-4 space-y-2 border-y border-neutral-100 py-3.5 text-xs text-neutral-700">
             <div className="flex items-center gap-1.5 font-semibold text-neutral-900">
               <Award className="size-4 text-[#159D63]" />
-              <span>Contractor &amp; Specifier Choice</span>
+              <span>Industrial &amp; Trade Grade · +18% GST</span>
             </div>
-            <p>
-              <strong>420+ industrial applicators</strong> specify Shri Hari
-              coatings for consistent batch durability.{" "}
-              <Link href="#whats-inside" className="underline hover:text-black">
-                Learn more
-              </Link>
+            <p className="text-neutral-600">
+              Base unit price:{" "}
+              <strong className="text-neutral-900">
+                ₹{unitPrice1L.toLocaleString("en-IN")} / {basePackLabel}
+              </strong>{" "}
+              (excluding 18% GST calculated server-side at checkout).
             </p>
-            <div className="flex items-center gap-2 pt-0.5">
-              <div className="flex -space-x-1.5">
-                <span className="flex size-5 items-center justify-center rounded-full border border-white bg-[#222325] text-[9px] font-bold text-white">
-                  RS
+          </div>
+
+          {/* Color Selector (shown only when product defines real Color options) */}
+          {colorOptions.length > 0 && (
+            <div className="mt-5">
+              <p className="text-xs font-bold text-neutral-900">
+                Select Color:{" "}
+                <span className="font-semibold text-[#159D63]">
+                  {selectedColor || colorOptions[0]}
                 </span>
-                <span className="flex size-5 items-center justify-center rounded-full border border-white bg-[#159D63] text-[9px] font-bold text-white">
-                  NG
-                </span>
-                <span className="flex size-5 items-center justify-center rounded-full border border-white bg-[#D97706] text-[9px] font-bold text-white">
-                  VK
-                </span>
+              </p>
+              <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {colorOptions.map((colorName) => {
+                  const isSelected =
+                    (selectedColor || colorOptions[0]) === colorName;
+                  const swatch =
+                    COLOR_SWATCH_HEX[colorName.toLowerCase()] ?? "#9CA3AF";
+                  return (
+                    <button
+                      key={colorName}
+                      type="button"
+                      onClick={() => setSelectedColor(colorName)}
+                      className={`flex items-center gap-2 rounded-full border px-2.5 py-1.5 text-left text-xs transition-all ${
+                        isSelected
+                          ? "border-[#18B872] bg-[#F2FCF7] font-bold text-neutral-900 ring-1 ring-[#18B872]"
+                          : "border-neutral-200 text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50"
+                      }`}
+                    >
+                      <span
+                        className="size-5 shrink-0 rounded-full border border-black/15 shadow-inner"
+                        style={{ backgroundColor: swatch }}
+                      />
+                      <span className="truncate">{colorName}</span>
+                    </button>
+                  );
+                })}
               </div>
-              <Link
-                href="#product-reviews"
-                className="font-semibold text-neutral-900 hover:underline"
-              >
-                Read their reviews &rsaquo;
-              </Link>
             </div>
-          </div>
+          )}
 
-          {/* Shade / Finish Swatches */}
-          <div className="mt-5">
-            <p className="text-xs font-bold text-neutral-900">Shade &amp; Finish</p>
-            <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-              {PRODUCT_SHADES.map((shade) => {
-                const isSelected = selectedShadeId === shade.id;
-                return (
-                  <button
-                    key={shade.id}
-                    type="button"
-                    onClick={() => setSelectedShadeId(shade.id)}
-                    className={`flex items-center gap-2.5 rounded-full border px-2.5 py-1.5 text-left text-xs transition-all ${
-                      isSelected
-                        ? "border-[#18B872] bg-[#F2FCF7] font-bold text-neutral-900 ring-1 ring-[#18B872]"
-                        : "border-transparent text-neutral-600 hover:border-neutral-200 hover:bg-neutral-50"
-                    }`}
-                  >
-                    <span
-                      className="size-6 shrink-0 rounded-full border border-black/15 shadow-inner"
-                      style={{ backgroundColor: shade.swatchHex }}
-                    />
-                    <span className="truncate">{shade.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Pack Quantity Tiers */}
+          {/* Liter Selection (1L to 5L based on authoritative 1L unit price) */}
           <div className="mt-6">
             <p className="text-xs font-bold text-neutral-900">
-              {product.priceOptions && product.priceOptions.length > 0
-                ? "Pack Size"
-                : "Quantity"}
+              Select Quantity (1 to 5 Liters)
             </p>
-            <div
-              className="mt-2.5 grid overflow-hidden rounded-full border border-neutral-300 bg-white p-0.5"
-              style={{
-                gridTemplateColumns: `repeat(${packOptions.length}, minmax(0, 1fr))`,
-              }}
-            >
-              {packOptions.map((option) => {
-                const isSelected = selectedPackId === option.id;
+            <div className="mt-2.5 grid grid-cols-5 overflow-hidden rounded-full border border-neutral-300 bg-white p-0.5">
+              {LITER_OPTIONS.map((liters) => {
+                const isSelected = quantity === liters;
                 return (
                   <button
-                    key={option.id}
+                    key={liters}
                     type="button"
-                    onClick={() => setSelectedPackId(option.id)}
-                    className={`rounded-full px-3 py-2 text-center transition-colors ${
+                    onClick={() => setQuantity(liters)}
+                    className={`rounded-full px-2 py-2 text-center transition-colors ${
                       isSelected
                         ? "bg-[#18B872] text-white"
                         : "text-neutral-800 hover:bg-neutral-50"
                     }`}
                   >
                     <span className="block text-xs font-bold leading-tight">
-                      {option.label}
+                      {liters}L
                     </span>
-                    {option.sublabel && (
-                      <span
-                        className={`block text-[10px] font-semibold ${
-                          isSelected ? "text-white/95" : "text-neutral-500"
-                        }`}
-                      >
-                        {option.sublabel}
-                      </span>
-                    )}
+                    <span
+                      className={`block text-[10px] font-semibold ${
+                        isSelected ? "text-white/95" : "text-neutral-500"
+                      }`}
+                    >
+                      ₹{(unitPrice1L * liters).toLocaleString("en-IN")}
+                    </span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Purchase Mode Options */}
-          <div className="mt-5 space-y-3">
-            <div
-              onClick={() => setPurchaseMode("subscribe")}
-              className={`relative cursor-pointer rounded-xl border p-4 transition-colors ${
-                purchaseMode === "subscribe"
-                  ? "border-[#F4C48F] bg-[#FFF6EB]"
-                  : "border-neutral-200 bg-white hover:border-neutral-300"
-              }`}
-            >
-              <span className="absolute -top-2.5 right-4 rounded-full bg-[#18B872] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
-                SAVE 10%
-              </span>
-
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <span
-                    className={`flex size-4 items-center justify-center rounded-full border ${
-                      purchaseMode === "subscribe"
-                        ? "border-neutral-900"
-                        : "border-neutral-400"
-                    }`}
-                  >
-                    {purchaseMode === "subscribe" && (
-                      <span className="size-2 rounded-full bg-neutral-900" />
-                    )}
-                  </span>
-                  <span className="text-sm font-bold text-neutral-900">
-                    Subscribe &amp; Save
-                  </span>
-                  <Info className="size-3.5 text-neutral-400" />
-                </div>
-
-                <div className="text-right text-sm font-extrabold text-neutral-900">
-                  <span className="mr-1.5 text-xs font-medium text-neutral-400 line-through">
-                    ₹{basePackTotal.toLocaleString("en-IN")}
-                  </span>
-                  <span>₹{subscribePrice.toLocaleString("en-IN")}</span>
-                </div>
-              </div>
-
-              <ul className="mt-3 space-y-1.5 pl-6 text-xs text-neutral-700">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="size-3.5 shrink-0 text-neutral-700" />
-                  <span>Save 10% on scheduled dealer &amp; site reorders</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="size-3.5 shrink-0 text-neutral-700" />
-                  <span>No lock-in. Pause or adjust anytime.</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="size-3.5 shrink-0 text-neutral-700" />
-                  <span>
-                    <strong>Contractor Rewards:</strong> 5% trade credit on all
-                    orders + priority tinting!
-                  </span>
-                </li>
-              </ul>
-
-              <div className="mt-3.5">
-                <label className="block text-[11px] font-bold text-neutral-800">
-                  Deliver every:
-                </label>
-                <div className="relative mt-1">
-                  <select
-                    value={deliveryInterval}
-                    onChange={(e) => setDeliveryInterval(e.target.value)}
-                    onClick={(e) => e.stopPropagation()}
-                    className="w-full appearance-none rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 pr-9 text-xs font-medium text-neutral-900 outline-none focus:border-neutral-900"
-                  >
-                    <option value="30 days: save 10%">30 days: save 10%</option>
-                    <option value="60 days: save 10%">60 days: save 10%</option>
-                    <option value="90 days: save 10%">90 days: save 10%</option>
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-neutral-500" />
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setPurchaseMode("one-time")}
-              className={`flex w-full items-center justify-between rounded-xl border p-4 text-left transition-colors ${
-                purchaseMode === "one-time"
-                  ? "border-neutral-900 bg-neutral-50"
-                  : "border-neutral-200 bg-white hover:border-neutral-300"
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <span
-                  className={`flex size-4 items-center justify-center rounded-full border ${
-                    purchaseMode === "one-time"
-                      ? "border-neutral-900"
-                      : "border-neutral-400"
-                  }`}
-                >
-                  {purchaseMode === "one-time" && (
-                    <span className="size-2 rounded-full bg-neutral-900" />
-                  )}
-                </span>
-                <span className="text-sm font-bold text-neutral-900">
-                  One-time
-                </span>
-              </div>
-              <span className="text-sm font-extrabold text-neutral-900">
-                ₹{basePackTotal.toLocaleString("en-IN")}
-              </span>
-            </button>
-          </div>
-
           {/* Quantity Stepper + Primary Add to Cart */}
-          <div className="mt-5 flex items-center gap-3">
+          <div className="mt-6 flex items-center gap-3">
             <div className="inline-flex h-12 items-center gap-3 rounded-full border border-neutral-200 bg-white px-2">
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                aria-label="Decrease quantity"
+                aria-label="Decrease liters"
                 className="flex size-8 items-center justify-center rounded-full bg-[#18B872] text-white transition-colors hover:bg-[#149F62]"
               >
                 <Minus className="size-3.5" />
               </button>
-              <span className="min-w-5 text-center text-sm font-bold text-neutral-900">
-                {quantity}
+              <span className="min-w-8 text-center text-sm font-bold text-neutral-900">
+                {quantity}L
               </span>
               <button
                 type="button"
-                onClick={() => setQuantity((q) => q + 1)}
-                aria-label="Increase quantity"
+                onClick={() => setQuantity((q) => Math.min(5, q + 1))}
+                aria-label="Increase liters"
                 className="flex size-8 items-center justify-center rounded-full bg-[#18B872] text-white transition-colors hover:bg-[#149F62]"
               >
                 <Plus className="size-3.5" />
@@ -455,8 +331,8 @@ export function ProductBuyBox({
                 </>
               ) : (
                 <span>
-                  ADD TO CART — ₹
-                  {(activeUnitPrice * quantity).toLocaleString("en-IN")}
+                  ADD {quantity}L TO CART — ₹
+                  {lineSubtotal.toLocaleString("en-IN")} + GST
                 </span>
               )}
             </button>

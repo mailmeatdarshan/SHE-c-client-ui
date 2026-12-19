@@ -111,7 +111,11 @@ export function CartDrawer() {
                           {product.name}
                         </h3>
                         <p className="text-xs text-neutral-500">
-                          {product.packSize} · {product.sku}
+                          {product.packSize}
+                          {product.selectedColor
+                            ? ` · ${product.selectedColor}`
+                            : ""}{" "}
+                          · {product.sku}
                         </p>
                       </div>
                       <button

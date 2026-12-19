@@ -85,7 +85,11 @@ export function OrderSummary({
                       {product.name}
                     </p>
                     <p className="text-xs text-neutral-500">
-                      {product.packSize} · {product.category}
+                      {product.packSize}
+                      {product.selectedColor
+                        ? ` · ${product.selectedColor}`
+                        : ""}{" "}
+                      · {product.category}
                     </p>
                   </div>
                 </div>

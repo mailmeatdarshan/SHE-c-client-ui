@@ -16,11 +16,35 @@ export const BACKEND_API_URL =
 const CATALOG_BASE_URL = `${BACKEND_API_URL}/api/catalog`;
 
 const CATEGORY_THEMES: ReadonlyArray<{ bgClass: string; image: string }> = [
-  { bgClass: "bg-[#BBEFD0]", image: "/images/prod-sedacryl.jpg" },
-  { bgClass: "bg-[#CBE8F6]", image: "/images/prod-thinner.jpg" },
-  { bgClass: "bg-[#FFF3B0]", image: "/images/prod-dyes.jpg" },
-  { bgClass: "bg-[#FADBD8]", image: "/images/prod-weathershield.jpg" },
+  { bgClass: "bg-[#BBEFD0]", image: "/images/prod-nerolac-industrial.jpg" },
+  { bgClass: "bg-[#FFF3B0]", image: "/images/prod-meena-dyes.jpg" },
+  { bgClass: "bg-[#CBE8F6]", image: "/images/prod-she-thinner.jpg" },
+  { bgClass: "bg-[#FADBD8]", image: "/images/prod-pu-colors.jpg" },
+  { bgClass: "bg-[#FDEBD0]", image: "/images/prod-lacquers.jpg" },
 ];
+
+function resolveCategoryTheme(
+  categoryName: string,
+  index: number
+): { bgClass: string; image: string } {
+  const normalized = categoryName.toLowerCase();
+  if (normalized.includes("nerolac") || normalized.includes("industrial")) {
+    return CATEGORY_THEMES[0];
+  }
+  if (normalized.includes("meena") || normalized.includes("dye")) {
+    return CATEGORY_THEMES[1];
+  }
+  if (normalized.includes("thinner")) {
+    return CATEGORY_THEMES[2];
+  }
+  if (normalized.includes("pu color")) {
+    return CATEGORY_THEMES[3];
+  }
+  if (normalized.includes("lacquer") || normalized.includes("varnish")) {
+    return CATEGORY_THEMES[4];
+  }
+  return CATEGORY_THEMES[index % CATEGORY_THEMES.length];
+}
 
 const OBJECT_ID_REGEX = /^[a-f\d]{24}$/i;
 
@@ -81,7 +105,7 @@ export function mapBackendProductToItem(
     rating,
     reviewCount,
     reviewCountNum: count,
-    image: product.image || "/images/prod-sedacryl.jpg",
+    image: product.image || "/images/prod-nerolac-industrial.jpg",
     imageAlt: product.name,
   };
 }
@@ -90,7 +114,7 @@ export function mapBackendCategoryToItem(
   category: BackendCategory,
   index: number
 ): CategoryItem {
-  const theme = CATEGORY_THEMES[index % CATEGORY_THEMES.length];
+  const theme = resolveCategoryTheme(category.name, index);
 
   return {
     id: category._id,

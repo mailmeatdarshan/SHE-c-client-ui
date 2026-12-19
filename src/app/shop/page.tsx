@@ -13,7 +13,7 @@ import {
 export const metadata: Metadata = {
   title: "All Products | Shri Hari Enterprises",
   description:
-    "Browse Shri Hari Enterprises industrial paints, Sedacryl Class A coatings, thinners, dyes, pigments, and exterior finishes.",
+    "Browse Shri Hari Enterprises Nerolac industrial paints, Meena Dyes, PU/Stoving/Epoxy/NC thinners, PU colors, and STAR lacquers.",
 };
 
 interface ShopPageProps {

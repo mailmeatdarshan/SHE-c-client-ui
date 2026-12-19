@@ -98,7 +98,7 @@ export function ShopCollection({
         <div className="relative h-56 w-full sm:h-64 md:h-[260px]">
           <Image
             src="/images/shop-banner.jpg"
-            alt="Shri Hari Enterprises Sedacryl Class A paint tins, thinner, brush, and shade cards"
+            alt="Shri Hari Enterprises industrial paints, Meena dyes, thinners, PU colors, and lacquers"
             fill
             priority
             className="object-cover object-right"

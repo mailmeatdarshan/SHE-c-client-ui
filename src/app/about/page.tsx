@@ -58,7 +58,7 @@ const PILLAR_CARDS = [
     icon: SlidersHorizontal,
     shadowClass: "shadow-[-5px_6px_0px_0px_#991B1B]",
     lead: "Calibrates pigments and tailors pack sizes",
-    rest: "across 1,240+ custom shades—from 1L tins to 200L workshop drums.",
+    rest: "across stoving enamels, Meena dyes, thinners, PU colors, and clear & matt lacquers.",
   },
   {
     id: "network",
@@ -147,8 +147,8 @@ export default function AboutPage() {
                     <div className="ml-auto flex aspect-[4/4.6] w-full max-w-[200px] items-center justify-center rounded-2xl border border-neutral-900/15 bg-[#F59E0B] p-4 shadow-xs">
                       <div className="relative size-full overflow-hidden rounded-xl bg-white">
                         <Image
-                          src="/images/prod-sedacryl.jpg"
-                          alt="Sedacryl Class A coating tin"
+                          src="/images/prod-nerolac-industrial.jpg"
+                          alt="Nerolac industrial stoving enamel tin"
                           fill
                           className="object-contain p-2"
                         />
@@ -158,8 +158,8 @@ export default function AboutPage() {
                     <div className="ml-auto aspect-[5/3.6] w-full max-w-[250px] overflow-hidden rounded-2xl border border-neutral-900/15 bg-[#784B3C] p-3 shadow-xs">
                       <div className="relative size-full overflow-hidden rounded-xl bg-white">
                         <Image
-                          src="/images/prod-thinner.jpg"
-                          alt="Pro PU Thinner industrial container"
+                          src="/images/prod-she-thinner.jpg"
+                          alt="Shri Hari Enterprises industrial thinner container"
                           fill
                           className="object-contain p-2"
                         />
@@ -190,8 +190,8 @@ export default function AboutPage() {
                       <div className="flex aspect-[4/4.5] w-28 shrink-0 items-center justify-center rounded-2xl border border-neutral-900/15 bg-[#F6B3D0] p-2.5 shadow-xs sm:w-36 sm:p-3">
                         <div className="relative size-full overflow-hidden rounded-xl bg-white">
                           <Image
-                            src="/images/prod-weathershield.jpg"
-                            alt="WeatherShield exterior coating bucket"
+                            src="/images/prod-pu-colors.jpg"
+                            alt="Shri Hari PU Colors bucket"
                             fill
                             className="object-contain p-1.5"
                           />
@@ -238,9 +238,9 @@ export default function AboutPage() {
                   urethane binders.
                 </p>
                 <p>
-                  Durability matters because a single coat of WeatherShield or
-                  Sedacryl Class A stands between structural steel, exterior
-                  masonry, and years of harsh UV heat and monsoon rain.
+                  Durability matters because a single coat of Nerolac stoving
+                  enamel or PU finish stands between structural steel, industrial
+                  equipment, and years of heat, wear, and monsoon rain.
                 </p>
                 <p>
                   That&apos;s why every drum of solvent, batch of concentrated

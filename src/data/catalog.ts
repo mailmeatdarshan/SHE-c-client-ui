@@ -24,21 +24,21 @@ export const SHOP_FILTER_TABS = [
 
 export const LEARN_TOPICS: LearnTopic[] = [
   {
-    id: "what-is-sedacryl",
-    question: "What makes Sedacryl Class A different?",
+    id: "what-is-stoving",
+    question: "What are Nerolac stoving industrial paints used for?",
     answer:
-      "Formulated with high-solids acrylic urethane resin, Sedacryl Class A resists UV chalking, industrial fumes, and heavy monsoon moisture—delivering uniform gloss and protection across metal, concrete, and masonry.",
+      "Stoving enamels like Stoving Black, Stoving White, and Stoving Lacquer Varnish cure under controlled heat to form a hard, chip-resistant, chemical-resistant finish ideal for metal components, appliances, and OEM parts.",
     ctaLabel: "Read more",
     ctaHref: "#featured-products",
     iconName: "shield",
   },
   {
     id: "thinner-and-primer-ratio",
-    question: "How do I pair thinners and primers?",
+    question: "How do I pair thinners with paints and lacquers?",
     answer:
-      "Match solvent polarity to your resin system: use SHE Pro PU Thinner at 10–15% by volume for spray-applied polyurethane and Sedacryl coats, and always seal bare steel with Zinc Epoxy Primer prior to topcoating.",
-    ctaLabel: "View mixing guide",
-    ctaHref: "#featured-products",
+      "Match solvent type to your coating: pair Stoving Thinner with stoving enamels, PU Thinner with PU Colors and PU Lacquers, Epoxy Thinner with epoxy systems, and NC Thinner for fast-drying cleaning and NC applications.",
+    ctaLabel: "View thinners",
+    ctaHref: "/shop",
     iconName: "layers",
   },
   {
@@ -75,7 +75,7 @@ export const SUCCESS_STORIES: SuccessStory[] = [
     id: "jaipur-heritage-villa",
     title: "Jaipur Villa Exterior",
     quote:
-      "WeatherShield Base White & Tuscan Ochre held up through two harsh summers without a trace of fading.",
+      "PU White and PU Clear Lacquer held up through two harsh summers without yellowing or peeling.",
     image: "/images/story-villa.jpg",
     imageAlt: "Before and after villa exterior facade restoration",
     href: "#reviews",
@@ -84,7 +84,7 @@ export const SUCCESS_STORIES: SuccessStory[] = [
     id: "apex-metal-works",
     title: "Apex Steel Fabrication",
     quote:
-      "Switching our shop floor to Sedacryl Class A and Zinc Primer cut curing downtime by nearly half.",
+      "Switching our shop floor to Nerolac Stoving Black and Stoving Thinner cut curing downtime significantly.",
     image: "/images/story-industrial.jpg",
     imageAlt: "Before and after industrial steel beam epoxy coating",
     href: "#reviews",
@@ -104,11 +104,11 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
   {
     title: "Shop",
     links: [
-      { label: "Sedacryl Class A", href: "/shop?category=industrial-paints" },
-      { label: "WeatherShield Exterior", href: "/shop?category=wall-exterior-colors" },
-      { label: "NC & PU Thinners", href: "/shop?category=thinners-solvents" },
-      { label: "Industrial Dyes & Pigments", href: "/shop?category=dyes-pigments" },
-      { label: "Anti-Rust Primers", href: "/shop?category=industrial-paints" },
+      { label: "Nerolac Industrial Paints", href: "/shop" },
+      { label: "Meena Dyes", href: "/shop" },
+      { label: "Industrial Thinners", href: "/shop" },
+      { label: "PU Colors", href: "/shop" },
+      { label: "STAR Lacquers", href: "/shop" },
       { label: "Shop All", href: "/shop" },
     ],
   },

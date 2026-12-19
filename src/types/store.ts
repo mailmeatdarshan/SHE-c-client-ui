@@ -29,6 +29,7 @@ export interface ProductItem {
   price: number;
   priceOptions?: ProductPriceOption[];
   attributes?: ProductAttributeEntry[];
+  selectedColor?: string;
   originalPrice?: number;
   discountBadge?: string;
   isBestSeller?: boolean;

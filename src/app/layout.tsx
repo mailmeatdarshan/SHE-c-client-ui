@@ -23,7 +23,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Shri Hari Enterprises — Industrial Paints, Thinners, Dyes & Colors",
   description:
-    "Shop Sedacryl Class A industrial coatings, WeatherShield exterior finishes, PU thinners, and concentrated dyes & pigments from Shri Hari Enterprises.",
+    "Shop Nerolac industrial stoving paints, Meena Dyes, industrial thinners, PU colors, and STAR clear & PU lacquers from Shri Hari Enterprises.",
   icons: {
     icon: [{ url: "/images/shri-hari-emblem.webp", type: "image/webp" }],
     shortcut: "/images/shri-hari-emblem.webp",

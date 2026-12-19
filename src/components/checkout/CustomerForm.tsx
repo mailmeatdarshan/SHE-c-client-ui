@@ -304,9 +304,16 @@ export function CustomerForm({
 
     setOrderFormError(null);
     setPaymentStage("creating_order");
+    const colorNotes = items
+      .filter(({ product }) => Boolean(product.selectedColor))
+      .map(({ product }) => `${product.name}: ${product.selectedColor}`);
     const payload = {
       customerId: customer._id,
       address: resolvedDeliveryAddress,
+      comment:
+        colorNotes.length > 0
+          ? `Selected Colors — ${colorNotes.join(", ")}`
+          : undefined,
       paymentMode: paymentMethod,
       shippingMethod: shippingOption,
       couponCode: appliedPromoCode ?? undefined,

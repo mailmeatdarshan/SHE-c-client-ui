@@ -61,7 +61,7 @@ export function SearchModal() {
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search Sedacryl, thinners, dyes, WeatherShield, or SKU..."
+            placeholder="Search Nerolac, Meena Dyes, thinners, PU colors, lacquers..."
             className="flex-1 bg-transparent text-sm outline-none placeholder:text-neutral-400"
           />
           <button
@@ -78,7 +78,7 @@ export function SearchModal() {
           {matches.length === 0 ? (
             <p className="py-10 text-center text-sm text-neutral-500">
               No coatings matched &ldquo;{query}&rdquo;. Try searching for
-              Sedacryl, Thinner, Dye, or Primer.
+              Stoving, Meena Dye, Thinner, PU White, or Lacquer.
             </p>
           ) : (
             <ul className="divide-y divide-neutral-100">
