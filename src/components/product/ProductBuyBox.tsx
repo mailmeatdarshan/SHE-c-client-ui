@@ -178,15 +178,21 @@ export function ProductBuyBox({
             className="inline-flex items-center gap-2 hover:opacity-80"
           >
             <div className="flex items-center gap-0.5">
-              {Array.from({ length: product.rating }).map((_, idx) => (
+              {Array.from({ length: 5 }).map((_, idx) => (
                 <Star
                   key={idx}
-                  className="size-4 fill-[#F5C542] text-[#F5C542]"
+                  className={`size-4 ${
+                    product.reviewCountNum > 0 && idx < product.rating
+                      ? "fill-[#F5C542] text-[#F5C542]"
+                      : "text-neutral-300"
+                  }`}
                 />
               ))}
             </div>
             <span className="text-xs font-medium text-neutral-600">
-              {product.reviewCount}
+              {product.reviewCountNum > 0
+                ? product.reviewCount
+                : "Write the first review"}
             </span>
           </Link>
 

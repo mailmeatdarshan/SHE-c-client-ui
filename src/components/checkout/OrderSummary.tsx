@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronDown, Star } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import type { CalculatedOrderSummary } from "@/lib/order-summary";
 import type { CartItem, ProductItem } from "@/types/store";
 
@@ -237,18 +237,9 @@ export function OrderSummary({
                           <p className="font-bold text-neutral-900">
                             {upsell.name}
                           </p>
-                          <div className="mt-0.5 flex items-center gap-1 text-[11px] text-neutral-600">
-                            <div className="flex items-center text-[#F5C542]">
-                              {Array.from({ length: 5 }).map((_, idx) => (
-                                <Star
-                                  key={idx}
-                                  className="size-3 fill-[#F5C542] text-[#F5C542]"
-                                />
-                              ))}
-                            </div>
-                            <span>5.0</span>
-                            <span className="font-semibold text-neutral-700">
-                              Best Seller
+                          <div className="mt-0.5 text-[11px] text-neutral-500">
+                            <span>
+                              {upsell.category} &middot; {upsell.packSize}
                             </span>
                           </div>
                           <p className="mt-0.5 font-semibold text-neutral-900">

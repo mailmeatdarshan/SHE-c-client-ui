@@ -48,15 +48,25 @@ export function ProductCard({
         href={productHref}
         className="flex items-center justify-center gap-1 hover:opacity-80"
       >
-        <div className="flex items-center gap-0.5 text-[#F5C542]">
-          {Array.from({ length: product.rating }).map((_, idx) => (
-            <Star
-              key={idx}
-              className="size-3.5 fill-[#F5C542] text-[#F5C542]"
-            />
-          ))}
-        </div>
-        <span className="ml-1 text-[11px] text-neutral-500">
+        {product.reviewCountNum > 0 && (
+          <div className="flex items-center gap-0.5 text-[#F5C542]">
+            {Array.from({ length: 5 }).map((_, idx) => (
+              <Star
+                key={idx}
+                className={`size-3.5 ${
+                  idx < product.rating
+                    ? "fill-[#F5C542] text-[#F5C542]"
+                    : "text-neutral-300"
+                }`}
+              />
+            ))}
+          </div>
+        )}
+        <span
+          className={`text-[11px] text-neutral-500 ${
+            product.reviewCountNum > 0 ? "ml-1" : ""
+          }`}
+        >
           {product.reviewCount}
         </span>
       </Link>

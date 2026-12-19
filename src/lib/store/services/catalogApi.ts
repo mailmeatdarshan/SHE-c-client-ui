@@ -72,7 +72,7 @@ export const catalogApi = createApi({
           ? response.data
           : [];
         return {
-          items: backendItems.map(mapBackendProductToItem),
+          items: backendItems.map((item) => mapBackendProductToItem(item)),
           total: response?.total ?? backendItems.length,
           pageSize: response?.pageSize ?? 100,
           currentPage: response?.currentPage ?? 1,

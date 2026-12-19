@@ -168,6 +168,44 @@ export interface ProductFaqItem {
   answer: string;
 }
 
+export interface ReviewItem {
+  _id: string;
+  productId?: string | null;
+  productName: string;
+  author: string;
+  location?: string;
+  rating: number;
+  title: string;
+  body: string;
+  variantLabel?: string;
+  tags: string[];
+  helpfulCount: number;
+  verifiedBuyer: boolean;
+  createdAt: string;
+}
+
+export interface ReviewStats {
+  totalOrders: number;
+  deliveredOrders: number;
+  totalReviews: number;
+  averageRating: number;
+  breakdown: Record<1 | 2 | 3 | 4 | 5, number>;
+}
+
+export interface ReviewsListResponse {
+  items: ReviewItem[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  stats: ReviewStats;
+}
+
+export type ProductReviewSummaryMap = Record<
+  string,
+  { count: number; averageRating: number }
+>;
+
 export interface ProductReviewEntry {
   id: string;
   author: string;

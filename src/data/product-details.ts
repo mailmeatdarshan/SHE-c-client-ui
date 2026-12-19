@@ -4,7 +4,6 @@ import type {
   ProductIngredient,
   ProductItem,
   ProductPackOption,
-  ProductReviewEntry,
   ProductShade,
 } from "@/types/store";
 
@@ -182,57 +181,6 @@ export const PRODUCT_FAQS: ProductFaqItem[] = [
     question: "Can dealers and contractors order custom tinted batches?",
     answer:
       "Yes. Orders of 20L+ qualify for automated bulk discounts and calibrated batch tinting across 1,240+ industrial and architectural shades.",
-  },
-];
-
-export const PRODUCT_REVIEW_ENTRIES: ProductReviewEntry[] = [
-  {
-    id: "r-1",
-    author: "Cindy B.",
-    initials: "CB",
-    location: "Jaipur, RJ",
-    date: "11/24/2026",
-    rating: 5,
-    title: "Zero brush marks and rock-solid exterior gloss!",
-    body: "We coated 4,000 sq. ft. of steel railings and facade trim using Sedacryl Class A with Pro PU Thinner. It leveled out effortlessly, dried ahead of schedule, and even after heavy rain the finish looks freshly sprayed.",
-    variantLabel: "4L Tin · Emerald Gloss",
-    tags: ["Exterior", "Gloss", "Coverage"],
-  },
-  {
-    id: "r-2",
-    author: "Rajesh K.",
-    initials: "RK",
-    location: "Kota, RJ",
-    date: "11/18/2026",
-    rating: 5,
-    title: "Best batch consistency for fabrication workshops",
-    body: "Used this across two consecutive warehouse builds three months apart—the Sky Teal shade matched identically without any color shift. Coverage per liter beat our previous brand by almost 15%.",
-    variantLabel: "2 Packs (8L) · Sky Teal",
-    tags: ["Steel", "Coverage", "Thinner"],
-  },
-  {
-    id: "r-3",
-    author: "Neha V.",
-    initials: "NV",
-    location: "Delhi, DL",
-    date: "11/09/2026",
-    rating: 5,
-    title: "Rich pigment opacity in just two coats",
-    body: "We repainted a dark weathered living wall into Terracotta Rust and were worried about bleed-through. Two coats over SHE primer covered cleanly with a smooth velvety finish.",
-    variantLabel: "4L Tin · Terracotta Rust",
-    tags: ["Primer", "Coverage", "Exterior"],
-  },
-  {
-    id: "r-4",
-    author: "Vikram S.",
-    initials: "VS",
-    location: "Udaipur, RJ",
-    date: "10/29/2026",
-    rating: 4,
-    title: "Fast dispatch and sturdy industrial packaging",
-    body: "Ordered 3 packs on the scheduled contractor plan—saved 20% and every tin arrived sealed with zero denting. Slightly thicker out of the tin so thinning 10% for HVLP spray works best.",
-    variantLabel: "3 Packs (12L) · Pure Ivory",
-    tags: ["Thinner", "Steel", "Gloss"],
   },
 ];
 

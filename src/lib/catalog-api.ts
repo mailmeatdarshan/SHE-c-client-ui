@@ -5,6 +5,7 @@ import type {
   PaginatedBackendProductsResponse,
   ProductItem,
   ProductPriceOption,
+  ProductReviewSummaryMap,
 } from "@/types/store";
 
 export const BACKEND_API_URL =
@@ -51,9 +52,19 @@ function extractPriceInfo(product: BackendProduct): {
   };
 }
 
-export function mapBackendProductToItem(product: BackendProduct): ProductItem {
+export function mapBackendProductToItem(
+  product: BackendProduct,
+  reviewSummary?: { count: number; averageRating: number }
+): ProductItem {
   const { price, packSize, priceOptions } = extractPriceInfo(product);
   const categoryName = product.category?.name ?? "Catalog";
+  const count = reviewSummary?.count ?? 0;
+  const rating =
+    count > 0 ? Math.min(5, Math.max(1, Math.round(reviewSummary?.averageRating ?? 5))) : 0;
+  const reviewCount =
+    count === 0
+      ? "New Arrival"
+      : `${count} ${count === 1 ? "review" : "reviews"}`;
 
   return {
     id: product._id,
@@ -67,9 +78,9 @@ export function mapBackendProductToItem(product: BackendProduct): ProductItem {
     priceOptions,
     attributes: product.attributes,
     isBestSeller: false,
-    rating: 5,
-    reviewCount: "New Arrival",
-    reviewCountNum: 0,
+    rating,
+    reviewCount,
+    reviewCountNum: count,
     image: product.image || "/images/prod-sedacryl.jpg",
     imageAlt: product.name,
   };
@@ -124,6 +135,14 @@ export async function fetchCatalogCategories(): Promise<CategoryItem[]> {
   );
 }
 
+async function fetchReviewSummariesSafe(): Promise<ProductReviewSummaryMap> {
+  const data = await fetchJsonWithTimeout<{ summaries?: ProductReviewSummaryMap }>(
+    `${BACKEND_API_URL}/api/order/reviews/summary-by-product`,
+    2500
+  );
+  return data?.summaries ?? {};
+}
+
 export async function fetchCatalogProducts(params?: {
   q?: string;
   categoryId?: string;
@@ -141,16 +160,20 @@ export async function fetchCatalogProducts(params?: {
     searchParams.set("categoryId", params.categoryId);
   }
 
-  const response =
-    await fetchJsonWithTimeout<PaginatedBackendProductsResponse>(
+  const [response, summaries] = await Promise.all([
+    fetchJsonWithTimeout<PaginatedBackendProductsResponse>(
       `${CATALOG_BASE_URL}/products?${searchParams.toString()}`
-    );
+    ),
+    fetchReviewSummariesSafe(),
+  ]);
 
   if (!response || !Array.isArray(response.data)) {
     return [];
   }
 
-  return response.data.map(mapBackendProductToItem);
+  return response.data.map((product) =>
+    mapBackendProductToItem(product, summaries[product._id])
+  );
 }
 
 export async function fetchProductById(
@@ -158,10 +181,11 @@ export async function fetchProductById(
 ): Promise<ProductItem | null> {
   if (!OBJECT_ID_REGEX.test(id)) return null;
 
-  const backendProduct = await fetchJsonWithTimeout<BackendProduct>(
-    `${CATALOG_BASE_URL}/products/${id}`
-  );
+  const [backendProduct, summaries] = await Promise.all([
+    fetchJsonWithTimeout<BackendProduct>(`${CATALOG_BASE_URL}/products/${id}`),
+    fetchReviewSummariesSafe(),
+  ]);
   if (!backendProduct || !backendProduct._id) return null;
 
-  return mapBackendProductToItem(backendProduct);
+  return mapBackendProductToItem(backendProduct, summaries[backendProduct._id]);
 }
