@@ -1,4 +1,3 @@
-export const FREE_SHIPPING_THRESHOLD = 5000;
 export const STANDARD_SHIPPING_FEE = 250;
 export const EXPRESS_SHIPPING_FEE = 499;
 export const GST_TAX_RATE = 0.18;
@@ -9,6 +8,8 @@ export interface OrderSummaryInput {
   couponDiscountPercent: number;
   hasAddress: boolean;
   shippingMethod: "standard" | "express";
+  freeShippingThreshold?: number | null;
+  grantsFreeShipping?: boolean;
 }
 
 export interface CalculatedOrderSummary {
@@ -23,13 +24,15 @@ export interface CalculatedOrderSummary {
   isFreeStandardShipping: boolean;
 }
 
-/** Calculate full checkout breakdown including bulk savings, coupon discount, shipping, and 18% GST. */
+/** Calculate full checkout breakdown using live server free-shipping settings and 18% GST. */
 export function calculateOrderSummary({
   subtotal,
   bulkDiscount,
   couponDiscountPercent,
   hasAddress,
   shippingMethod,
+  freeShippingThreshold = null,
+  grantsFreeShipping = false,
 }: OrderSummaryInput): CalculatedOrderSummary {
   const safeSubtotal = Math.max(0, Math.round(subtotal));
   const safeBulk = Math.min(safeSubtotal, Math.max(0, Math.round(bulkDiscount)));
@@ -40,7 +43,10 @@ export function calculateOrderSummary({
   const totalDiscount = Math.min(safeSubtotal, safeBulk + couponDiscount);
   const discountedSubtotal = Math.max(0, safeSubtotal - totalDiscount);
 
-  const isFreeStandardShipping = discountedSubtotal >= FREE_SHIPPING_THRESHOLD;
+  const isFreeStandardShipping =
+    Boolean(grantsFreeShipping) ||
+    (typeof freeShippingThreshold === "number" &&
+      discountedSubtotal >= freeShippingThreshold);
   const shippingCost = !hasAddress
     ? 0
     : shippingMethod === "express"

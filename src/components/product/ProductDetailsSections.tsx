@@ -10,7 +10,6 @@ import {
   Factory,
   Home,
   MessageSquare,
-  Minus,
   Paintbrush,
   PenLine,
   Play,
@@ -296,19 +295,25 @@ export function ProductDetailsSections({
                   <span className="text-sm font-semibold text-neutral-900 sm:text-base">
                     {item.name}
                   </span>
-                  <span className="text-neutral-700">
-                    {isOpen ? (
-                      <Minus className="size-4" />
-                    ) : (
-                      <Plus className="size-4" />
-                    )}
+                  <span className="shrink-0 text-neutral-700">
+                    <Plus
+                      className="she-accordion-icon size-4"
+                      data-open={String(isOpen)}
+                      aria-hidden="true"
+                    />
                   </span>
                 </button>
-                {isOpen && (
-                  <p className="mt-2.5 pr-8 text-xs leading-relaxed text-neutral-600 sm:text-sm">
-                    {item.description}
-                  </p>
-                )}
+                <div
+                  className="she-accordion-content"
+                  data-open={String(isOpen)}
+                  aria-hidden={!isOpen}
+                >
+                  <div className="she-accordion-inner">
+                    <p className="pt-2.5 pr-8 text-xs leading-relaxed text-neutral-600 sm:text-sm">
+                      {item.description}
+                    </p>
+                  </div>
+                </div>
               </div>
             );
           })}
@@ -467,19 +472,25 @@ export function ProductDetailsSections({
                   <span className="text-sm font-semibold text-neutral-900 sm:text-base">
                     {faq.question}
                   </span>
-                  <span className="text-neutral-700">
-                    {isOpen ? (
-                      <Minus className="size-4" />
-                    ) : (
-                      <Plus className="size-4" />
-                    )}
+                  <span className="shrink-0 text-neutral-700">
+                    <Plus
+                      className="she-accordion-icon size-4"
+                      data-open={String(isOpen)}
+                      aria-hidden="true"
+                    />
                   </span>
                 </button>
-                {isOpen && (
-                  <p className="mt-2.5 pr-8 text-xs leading-relaxed text-neutral-600 sm:text-sm">
-                    {faq.answer}
-                  </p>
-                )}
+                <div
+                  className="she-accordion-content"
+                  data-open={String(isOpen)}
+                  aria-hidden={!isOpen}
+                >
+                  <div className="she-accordion-inner">
+                    <p className="pt-2.5 pr-8 text-xs leading-relaxed text-neutral-600 sm:text-sm">
+                      {faq.answer}
+                    </p>
+                  </div>
+                </div>
               </div>
             );
           })}

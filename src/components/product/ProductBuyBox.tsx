@@ -242,7 +242,7 @@ export function ProductBuyBox({
                       key={colorName}
                       type="button"
                       onClick={() => setSelectedColor(colorName)}
-                      className={`flex items-center gap-2 rounded-full border px-2.5 py-1.5 text-left text-xs transition-all ${
+                      className={`flex items-center gap-2 rounded-full border px-2.5 py-1.5 text-left text-xs transition-all duration-200 active:scale-95 ${
                         isSelected
                           ? "border-[#18B872] bg-[#F2FCF7] font-bold text-neutral-900 ring-1 ring-[#18B872]"
                           : "border-neutral-200 text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50"
@@ -260,30 +260,50 @@ export function ProductBuyBox({
             </div>
           )}
 
-          {/* Liter Selection (1L to 5L based on authoritative 1L unit price) */}
+          {/* Liter Selection (1L to 5L smooth squash sliding toggle) */}
           <div className="mt-6">
             <p className="text-xs font-bold text-neutral-900">
               Select Quantity (1 to 5 Liters)
             </p>
-            <div className="mt-2.5 grid grid-cols-5 overflow-hidden rounded-full border border-neutral-300 bg-white p-0.5">
+            <div
+              role="group"
+              aria-label="Select liters"
+              className="relative mt-2.5 grid grid-cols-5 overflow-hidden rounded-full border border-neutral-300 bg-white p-1 shadow-2xs"
+            >
+              {/* Animated sliding & squashing green pill */}
+              <div
+                aria-hidden="true"
+                className="she-squash-thumb pointer-events-none absolute inset-y-1 left-1"
+                style={{
+                  width: "calc((100% - 0.5rem) / 5)",
+                  transform: `translate3d(${(quantity - 1) * 100}%, 0, 0)`,
+                }}
+              >
+                <div
+                  key={quantity}
+                  className="she-squash-pill-body size-full rounded-full bg-[#18B872] shadow-sm"
+                />
+              </div>
+
               {LITER_OPTIONS.map((liters) => {
                 const isSelected = quantity === liters;
                 return (
                   <button
                     key={liters}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setQuantity(liters)}
-                    className={`rounded-full px-2 py-2 text-center transition-colors ${
-                      isSelected
-                        ? "bg-[#18B872] text-white"
-                        : "text-neutral-800 hover:bg-neutral-50"
-                    }`}
+                    className="relative z-10 rounded-full px-2 py-2 text-center transition-colors duration-200 active:scale-95"
                   >
-                    <span className="block text-xs font-bold leading-tight">
+                    <span
+                      className={`block text-xs font-bold leading-tight transition-colors duration-200 ${
+                        isSelected ? "text-white" : "text-neutral-800"
+                      }`}
+                    >
                       {liters}L
                     </span>
                     <span
-                      className={`block text-[10px] font-semibold ${
+                      className={`block text-[10px] font-semibold transition-colors duration-200 ${
                         isSelected ? "text-white/95" : "text-neutral-500"
                       }`}
                     >
@@ -302,7 +322,7 @@ export function ProductBuyBox({
                 type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 aria-label="Decrease liters"
-                className="flex size-8 items-center justify-center rounded-full bg-[#18B872] text-white transition-colors hover:bg-[#149F62]"
+                className="flex size-8 items-center justify-center rounded-full bg-[#18B872] text-white transition-transform duration-150 hover:bg-[#149F62] active:scale-90"
               >
                 <Minus className="size-3.5" />
               </button>
@@ -313,7 +333,7 @@ export function ProductBuyBox({
                 type="button"
                 onClick={() => setQuantity((q) => Math.min(5, q + 1))}
                 aria-label="Increase liters"
-                className="flex size-8 items-center justify-center rounded-full bg-[#18B872] text-white transition-colors hover:bg-[#149F62]"
+                className="flex size-8 items-center justify-center rounded-full bg-[#18B872] text-white transition-transform duration-150 hover:bg-[#149F62] active:scale-90"
               >
                 <Plus className="size-3.5" />
               </button>
@@ -322,7 +342,7 @@ export function ProductBuyBox({
             <button
               type="button"
               onClick={handlePrimaryAdd}
-              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#18B872] px-6 text-xs font-extrabold uppercase tracking-wider text-white transition-colors hover:bg-[#149F62]"
+              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#18B872] px-6 text-xs font-extrabold uppercase tracking-wider text-white transition-all duration-150 hover:bg-[#149F62] active:scale-[0.98]"
             >
               {isCurrentAdded ? (
                 <>
@@ -372,7 +392,7 @@ export function ProductBuyBox({
             <div className="flex items-center justify-between text-[11px] text-neutral-500">
               <span className="inline-flex items-center gap-1.5">
                 <Truck className="size-4 text-neutral-400" />
-                Free dispatch on orders ₹5,000+, plus batch shade guarantee
+                Pan-India dispatch with batch shade guarantee &amp; GST invoice
               </span>
               <Link href="#faq" className="underline hover:text-neutral-800">
                 quality guarantee

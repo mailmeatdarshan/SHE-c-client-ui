@@ -5,14 +5,6 @@ import type {
   SuccessStory,
 } from "@/types/store";
 
-export const HERO_DISCOUNT_TIERS = [
-  "20L+ order for 15% OFF",
-  "50L+ order for 20% OFF",
-  "100L+ order for 30% OFF",
-  "200L+ drums for 35% OFF",
-  "+ Extra 10% OFF on scheduled reorders",
-];
-
 export const SHOP_FILTER_TABS = [
   { id: "all", label: "All" },
   { id: "best-sellers", label: "Best Sellers" },

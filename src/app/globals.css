@@ -158,3 +158,73 @@
     animation-duration: 56s;
   }
 }
+
+/* Smooth cross-browser accordion expand/collapse */
+.she-accordion-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 260ms ease,
+    visibility 340ms;
+}
+
+.she-accordion-content[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+
+.she-accordion-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.she-accordion-icon {
+  transition: transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  transform: rotate(0deg);
+}
+
+.she-accordion-icon[data-open="true"] {
+  transform: rotate(45deg);
+}
+
+/* Squash-and-stretch sliding pill toggle (1L to 5L selector) */
+@keyframes she-pill-squash {
+  0% {
+    transform: scale3d(1, 1, 1);
+  }
+  32% {
+    transform: scale3d(1.18, 0.84, 1);
+  }
+  65% {
+    transform: scale3d(0.95, 1.06, 1);
+  }
+  100% {
+    transform: scale3d(1, 1, 1);
+  }
+}
+
+.she-squash-thumb {
+  transition: transform 380ms cubic-bezier(0.34, 1.42, 0.64, 1);
+  will-change: transform;
+}
+
+.she-squash-pill-body {
+  animation: she-pill-squash 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .she-accordion-content,
+  .she-accordion-icon,
+  .she-squash-thumb {
+    transition: none;
+  }
+
+  .she-squash-pill-body {
+    animation: none;
+  }
+}

@@ -1,4 +1,13 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import {
+  fetchPublicPromos,
+  getBestFreeShippingOffer,
+  getBestPercentageOffer,
+  type PublicPromosResponse,
+} from "@/lib/promos-api";
 
 interface AnnouncementBarProps {
   variant?: "sale" | "shipping";
@@ -8,10 +17,37 @@ const REPEAT_COUNT = 4;
 
 export function AnnouncementBar({ variant = "sale" }: AnnouncementBarProps) {
   const isShipping = variant === "shipping";
+  const [promos, setPromos] = useState<PublicPromosResponse | null>(null);
 
-  const announcementText = isShipping
-    ? "Free Shipping on All Bulk & Trade Orders ₹5,000+"
-    : "Festive & Bulk Trade Sale — up to 35% off dealer & project orders!";
+  useEffect(() => {
+    let active = true;
+    void fetchPublicPromos().then((data) => {
+      if (active) setPromos(data);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const bestDiscount = promos ? getBestPercentageOffer(promos.offers) : null;
+  const bestFreeShip = promos ? getBestFreeShippingOffer(promos.offers) : null;
+
+  let announcementText = "Shri Hari Enterprises — Industrial Paints, Thinners, Dyes & Lacquers";
+  if (isShipping && bestFreeShip) {
+    announcementText =
+      bestFreeShip.minOrderValue > 0
+        ? `${bestFreeShip.title} · Use code ${bestFreeShip.code}`
+        : `${bestFreeShip.title}`;
+  } else if (!isShipping && bestDiscount) {
+    announcementText = `${bestDiscount.title} — ${bestDiscount.discount}% OFF with code ${bestDiscount.code}`;
+  } else if (bestFreeShip) {
+    announcementText =
+      bestFreeShip.minOrderValue > 0
+        ? `${bestFreeShip.title} · Use code ${bestFreeShip.code}`
+        : bestFreeShip.title;
+  } else if (bestDiscount) {
+    announcementText = `${bestDiscount.title} — ${bestDiscount.discount}% OFF with code ${bestDiscount.code}`;
+  }
 
   const renderGroup = (isDuplicate: boolean) => (
     <div

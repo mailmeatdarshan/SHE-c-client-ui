@@ -3,7 +3,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useCart } from "@/context/cart-context";
+import {
+  fetchPublicPromos,
+  getBestFreeShippingOffer,
+  getBestPercentageOffer,
+  type PublicPromosResponse,
+} from "@/lib/promos-api";
 
 function formatInr(amount: number): string {
   return `₹${amount.toLocaleString("en-IN")}`;
@@ -23,6 +30,22 @@ export function CartDrawer() {
     removeItem,
     clearCart,
   } = useCart();
+
+  const [promos, setPromos] = useState<PublicPromosResponse | null>(null);
+
+  useEffect(() => {
+    if (!isCartOpen) return;
+    let active = true;
+    void fetchPublicPromos().then((data) => {
+      if (active) setPromos(data);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isCartOpen]);
+
+  const bestDiscount = promos ? getBestPercentageOffer(promos.offers) : null;
+  const bestFreeShip = promos ? getBestFreeShippingOffer(promos.offers) : null;
 
   if (!isCartOpen) return null;
 
@@ -55,18 +78,26 @@ export function CartDrawer() {
           </button>
         </div>
 
-        <div className="bg-[#BCEFD0]/50 px-6 py-2.5 text-xs font-medium text-neutral-800">
-          {discountPercent > 0 ? (
-            <span>
-              Bulk tier unlocked: <strong>{discountPercent}% OFF</strong> applied to your order!
-            </span>
-          ) : (
-            <span>
-              Add <strong>2+ packs</strong> for 15% OFF, <strong>5+</strong> for 20% OFF, or{" "}
-              <strong>10+</strong> for 30% OFF.
-            </span>
-          )}
-        </div>
+        {(discountPercent > 0 || bestDiscount || bestFreeShip) && (
+          <div className="bg-[#BCEFD0]/50 px-6 py-2.5 text-xs font-medium text-neutral-800">
+            {discountPercent > 0 ? (
+              <span>
+                Bulk tier unlocked: <strong>{discountPercent}% OFF</strong>{" "}
+                applied to your order!
+              </span>
+            ) : bestDiscount ? (
+              <span>
+                Use code <strong>{bestDiscount.code}</strong> at checkout for{" "}
+                <strong>{bestDiscount.discount}% OFF</strong>
+                {bestFreeShip && bestFreeShip.minOrderValue > 0
+                  ? ` · Free shipping on ₹${bestFreeShip.minOrderValue.toLocaleString("en-IN")}+`
+                  : ""}
+              </span>
+            ) : bestFreeShip ? (
+              <span>{bestFreeShip.title}</span>
+            ) : null}
+          </div>
+        )}
 
         <div className="flex-1 overflow-y-auto px-6 py-4">
           {items.length === 0 ? (

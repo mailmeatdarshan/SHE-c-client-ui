@@ -33,6 +33,7 @@ import {
   type OrderCustomer,
 } from "@/lib/order-api";
 import { calculateOrderSummary } from "@/lib/order-summary";
+import { fetchPublicPromos } from "@/lib/promos-api";
 import { loadRazorpayCheckoutScript } from "@/lib/razorpay";
 import { useLogoutMutation } from "@/lib/store/services/authApi";
 import { useGetProductsQuery } from "@/lib/store/services/catalogApi";
@@ -156,10 +157,24 @@ export function CustomerForm({
   const [discountCodeInput, setDiscountCodeInput] = useState("");
   const [appliedPromoCode, setAppliedPromoCode] = useState<string | null>(null);
   const [promoDiscountPercent, setPromoDiscountPercent] = useState(0);
+  const [promoGrantsFreeShipping, setPromoGrantsFreeShipping] = useState(false);
+  const [freeShippingThreshold, setFreeShippingThreshold] = useState<
+    number | null
+  >(null);
   const [promoFeedback, setPromoFeedback] = useState<string | null>(null);
   const [promoFeedbackTone, setPromoFeedbackTone] = useState<"success" | "error">(
     "success"
   );
+
+  useEffect(() => {
+    let active = true;
+    void fetchPublicPromos().then((data) => {
+      if (active) setFreeShippingThreshold(data.freeShippingThreshold);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Payment
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>("card");
@@ -232,8 +247,18 @@ export function CustomerForm({
         couponDiscountPercent: promoDiscountPercent,
         hasAddress,
         shippingMethod: shippingOption,
+        freeShippingThreshold,
+        grantsFreeShipping: promoGrantsFreeShipping,
       }),
-    [discountAmount, hasAddress, promoDiscountPercent, shippingOption, subtotal]
+    [
+      discountAmount,
+      freeShippingThreshold,
+      hasAddress,
+      promoDiscountPercent,
+      promoGrantsFreeShipping,
+      shippingOption,
+      subtotal,
+    ]
   );
 
   const upsellProducts = useMemo(() => {
@@ -247,13 +272,34 @@ export function CustomerForm({
 
     try {
       const coupon = await validateCouponCode(code);
+      const minOrder = Number(coupon.minOrderValue ?? 0);
+      const afterBulk = Math.max(0, subtotal - discountAmount);
+      if (minOrder > 0 && afterBulk < minOrder) {
+        setAppliedPromoCode(null);
+        setPromoDiscountPercent(0);
+        setPromoGrantsFreeShipping(false);
+        setPromoFeedbackTone("error");
+        setPromoFeedback(
+          `Minimum order value of ₹${minOrder.toLocaleString("en-IN")} required for ${coupon.code}`
+        );
+        return;
+      }
       setAppliedPromoCode(coupon.code);
-      setPromoDiscountPercent(coupon.discount);
-      setPromoFeedbackTone("success");
-      setPromoFeedback(`${coupon.code} applied (${coupon.discount}% off)`);
+      if (coupon.type === "free_shipping") {
+        setPromoDiscountPercent(0);
+        setPromoGrantsFreeShipping(true);
+        setPromoFeedbackTone("success");
+        setPromoFeedback(`${coupon.code} applied (Free standard shipping)`);
+      } else {
+        setPromoDiscountPercent(coupon.discount);
+        setPromoGrantsFreeShipping(false);
+        setPromoFeedbackTone("success");
+        setPromoFeedback(`${coupon.code} applied (${coupon.discount}% off)`);
+      }
     } catch (err) {
       setAppliedPromoCode(null);
       setPromoDiscountPercent(0);
+      setPromoGrantsFreeShipping(false);
       setPromoFeedbackTone("error");
       setPromoFeedback(
         err instanceof Error ? err.message : "Invalid or expired coupon code"
@@ -264,6 +310,7 @@ export function CustomerForm({
   const handleRemovePromo = () => {
     setAppliedPromoCode(null);
     setPromoDiscountPercent(0);
+    setPromoGrantsFreeShipping(false);
     setDiscountCodeInput("");
     setPromoFeedback(null);
   };

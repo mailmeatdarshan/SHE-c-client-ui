@@ -273,7 +273,9 @@ export interface VerifyCouponResponse {
   valid: boolean;
   code: string;
   title: string;
+  type?: "percentage" | "free_shipping";
   discount: number;
+  minOrderValue?: number;
   validUpto: string;
 }
 

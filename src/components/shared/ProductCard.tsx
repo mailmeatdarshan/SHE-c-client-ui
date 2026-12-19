@@ -21,7 +21,7 @@ export function ProductCard({
   const productHref = `/products/${product.id}`;
 
   return (
-    <article className="flex flex-col items-center rounded-xl border border-neutral-200 bg-white px-5 py-6 text-center transition-shadow hover:shadow-md">
+    <article className="group flex flex-col items-center rounded-xl border border-neutral-200 bg-white px-5 py-6 text-center transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-lg">
       <span className="rounded border border-[#76D7A8] bg-[#F2FCF7] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#148F59]">
         {product.category}
       </span>

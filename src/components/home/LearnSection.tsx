@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Calculator, Layers, Minus, Plus, ShieldCheck } from "lucide-react";
+import { ArrowRight, Calculator, Layers, Plus, ShieldCheck } from "lucide-react";
 import { LEARN_TOPICS } from "@/data/catalog";
 import type { LearnTopic } from "@/types/store";
 
@@ -61,30 +61,37 @@ export function LearnSection() {
                     </div>
 
                     <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#D8F6E5] text-[#159D63]">
-                      {isOpen ? (
-                        <Minus className="size-3.5" />
-                      ) : (
-                        <Plus className="size-3.5" />
-                      )}
+                      <Plus
+                        className="she-accordion-icon size-3.5"
+                        data-open={String(isOpen)}
+                        aria-hidden="true"
+                      />
                     </span>
                   </button>
 
-                  {isOpen && (
-                    <div className="mt-3 pl-11.5 pr-4">
-                      <p className="text-xs leading-relaxed text-neutral-600 sm:text-sm">
-                        {topic.answer}
-                      </p>
-                      <Link
-                        href={topic.ctaHref}
-                        className="mt-3 inline-flex items-center gap-2 text-xs font-bold text-[#159D63] transition-opacity hover:opacity-80"
-                      >
-                        <span>{topic.ctaLabel}</span>
-                        <span className="flex size-5 items-center justify-center rounded-full bg-[#18B872] text-white">
-                          <ArrowRight className="size-3" />
-                        </span>
-                      </Link>
+                  <div
+                    className="she-accordion-content"
+                    data-open={String(isOpen)}
+                    aria-hidden={!isOpen}
+                  >
+                    <div className="she-accordion-inner">
+                      <div className="pt-3 pl-11.5 pr-4">
+                        <p className="text-xs leading-relaxed text-neutral-600 sm:text-sm">
+                          {topic.answer}
+                        </p>
+                        <Link
+                          href={topic.ctaHref}
+                          tabIndex={isOpen ? undefined : -1}
+                          className="mt-3 inline-flex items-center gap-2 text-xs font-bold text-[#159D63] transition-opacity hover:opacity-80"
+                        >
+                          <span>{topic.ctaLabel}</span>
+                          <span className="flex size-5 items-center justify-center rounded-full bg-[#18B872] text-white">
+                            <ArrowRight className="size-3" />
+                          </span>
+                        </Link>
+                      </div>
                     </div>
-                  )}
+                  </div>
                 </div>
               );
             })}

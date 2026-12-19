@@ -251,22 +251,29 @@ export function OrderSummary({
                           </p>
                           <button
                             type="button"
+                            aria-expanded={isExpanded}
                             onClick={() => onToggleUpsellDescription(upsell.id)}
-                            className="mt-0.5 inline-flex items-center gap-0.5 text-[11px] text-neutral-500 hover:text-neutral-800"
+                            className="mt-0.5 inline-flex items-center gap-0.5 text-[11px] text-neutral-500 transition-colors hover:text-neutral-800"
                           >
                             <span>Description</span>
                             <ChevronDown
-                              className={`size-3 transition-transform ${
+                              className={`size-3 transition-transform duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)] ${
                                 isExpanded ? "rotate-180" : ""
                               }`}
                             />
                           </button>
-                          {isExpanded && (
-                            <p className="mt-1 max-w-[220px] text-[11px] leading-relaxed text-neutral-600">
-                              {upsell.description ||
-                                `${upsell.name} (${upsell.category}) formulated for industrial & architectural surfaces.`}
-                            </p>
-                          )}
+                          <div
+                            className="she-accordion-content"
+                            data-open={String(isExpanded)}
+                            aria-hidden={!isExpanded}
+                          >
+                            <div className="she-accordion-inner">
+                              <p className="pt-1 max-w-[220px] text-[11px] leading-relaxed text-neutral-600">
+                                {upsell.description ||
+                                  `${upsell.name} (${upsell.category}) formulated for industrial & architectural surfaces.`}
+                              </p>
+                            </div>
+                          </div>
                         </div>
                       </div>
 
