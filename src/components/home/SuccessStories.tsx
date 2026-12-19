@@ -29,7 +29,7 @@ export function SuccessStories() {
 
           <div className="mt-7">
             <Link
-              href="#reviews"
+              href="/stories"
               className="inline-flex items-center justify-center rounded-full bg-[#222325] px-7 py-3 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-black"
             >
               READ ALL STORIES
@@ -50,10 +50,18 @@ export function SuccessStories() {
                   fill
                   className="object-cover"
                 />
-                <div className="absolute inset-x-0 bottom-0 flex justify-between bg-gradient-to-t from-black/75 via-black/30 to-transparent px-4 py-2.5 text-[10px] font-bold uppercase tracking-widest text-white">
-                  <span>BEFORE</span>
-                  <span>AFTER</span>
-                </div>
+                {story.isSplitBeforeAfter ? (
+                  <div className="absolute inset-x-0 bottom-0 flex justify-between bg-gradient-to-t from-black/75 via-black/30 to-transparent px-4 py-2.5 text-[10px] font-bold uppercase tracking-widest text-white">
+                    <span>{story.beforeLabel ?? "BEFORE"}</span>
+                    <span>{story.afterLabel ?? "AFTER"}</span>
+                  </div>
+                ) : (
+                  story.category && (
+                    <div className="absolute inset-x-0 bottom-0 flex items-center bg-gradient-to-t from-black/75 via-black/30 to-transparent px-4 py-2.5 text-[10px] font-bold uppercase tracking-widest text-white">
+                      <span>{story.category}</span>
+                    </div>
+                  )
+                )}
               </div>
 
               <div className="flex flex-1 flex-col justify-between p-5">

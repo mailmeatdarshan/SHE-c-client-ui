@@ -115,9 +115,9 @@ export const PRESS_QUOTES = [
 export const PROJECT_GALLERY_ITEMS = [
   {
     id: "proj-1",
-    image: "/images/story-villa.jpg",
-    alt: "Villa exterior before and after coating",
-    label: "Jaipur Facade",
+    image: "/images/about-applicator-finish.jpg",
+    alt: "Technician spray-coating steel beam with Nerolac Stoving White enamel",
+    label: "OEM Stoving Line",
   },
   {
     id: "proj-2",
@@ -127,9 +127,9 @@ export const PROJECT_GALLERY_ITEMS = [
   },
   {
     id: "proj-3",
-    image: "/images/story-interior.jpg",
-    alt: "Interior living room matte finish",
-    label: "Living Space",
+    image: "/images/about-lab-pour.jpg",
+    alt: "Amber industrial clear lacquer resin batching in lab",
+    label: "Lacquer & Dyes",
   },
   {
     id: "proj-4",

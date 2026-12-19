@@ -4,6 +4,7 @@ import type {
   SuccessStat,
   SuccessStory,
 } from "@/types/store";
+import { INDUSTRIAL_STORIES } from "@/data/stories";
 
 export const SHOP_FILTER_TABS = [
   { id: "all", label: "All" },
@@ -62,35 +63,20 @@ export const SUCCESS_STATS: SuccessStat[] = [
   },
 ];
 
-export const SUCCESS_STORIES: SuccessStory[] = [
-  {
-    id: "jaipur-heritage-villa",
-    title: "Jaipur Villa Exterior",
-    quote:
-      "PU White and PU Clear Lacquer held up through two harsh summers without yellowing or peeling.",
-    image: "/images/story-villa.jpg",
-    imageAlt: "Before and after villa exterior facade restoration",
-    href: "#reviews",
-  },
-  {
-    id: "apex-metal-works",
-    title: "Apex Steel Fabrication",
-    quote:
-      "Switching our shop floor to Nerolac Stoving Black and Stoving Thinner cut curing downtime significantly.",
-    image: "/images/story-industrial.jpg",
-    imageAlt: "Before and after industrial steel beam epoxy coating",
-    href: "#reviews",
-  },
-  {
-    id: "verma-home-decors",
-    title: "Verma Interior Studio",
-    quote:
-      "Rich pigment density and zero patchiness—our clients notice the smooth finish immediately.",
-    image: "/images/story-interior.jpg",
-    imageAlt: "Before and after living room matte interior wall",
-    href: "#reviews",
-  },
-];
+export const SUCCESS_STORIES: SuccessStory[] = INDUSTRIAL_STORIES.map(
+  (story) => ({
+    id: story.id,
+    title: story.title,
+    category: story.category,
+    quote: story.quote,
+    image: story.image,
+    imageAlt: story.imageAlt,
+    isSplitBeforeAfter: story.isSplitBeforeAfter,
+    beforeLabel: story.beforeLabel,
+    afterLabel: story.afterLabel,
+    href: story.href,
+  })
+);
 
 export const FOOTER_COLUMNS: FooterColumn[] = [
   {

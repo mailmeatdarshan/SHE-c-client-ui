@@ -111,9 +111,13 @@ export interface SuccessStat {
 export interface SuccessStory {
   id: string;
   title: string;
+  category?: string;
   quote: string;
   image: string;
   imageAlt: string;
+  isSplitBeforeAfter?: boolean;
+  beforeLabel?: string;
+  afterLabel?: string;
   href: string;
 }
 
